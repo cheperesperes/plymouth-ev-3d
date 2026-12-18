@@ -68,14 +68,14 @@ body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff
 @media(max-width:600px){#hint{display:none}header{padding:calc(env(safe-area-inset-top) + 12px) 120px 10px 14px;background:linear-gradient(var(--bg) 70%,transparent)}header h1{font-size:19px}header p{display:none}}
 </style>
 </head>
-<body>
+<body class="min">
 <div id="view"></div>
 <header>
   <h1>Plymouth Suburban 1955, eléctrico</h1>
   <p>Motor <b>Nissan Leaf</b> con la caja Toyota hasta el eje trasero original. Capó abierto; modelo de diseño, diciembre 2026.</p>
   <p class="key"><span style="--c:#22a45a"></span>Motor Leaf <span style="--c:#d6262b"></span>Acople y placas motor–caja <span style="--c:#db5c14"></span>Chasis</p>
 </header>
-<button id="menuBtn" aria-expanded="true" aria-label="Mostrar u ocultar el menú">✕ Ocultar</button>
+<button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
 <div id="zoom" aria-label="Acercar y alejar"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button></div>
 <div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
@@ -380,7 +380,6 @@ function onModel(g) {
   ground.position.set(ctr.x, box.min.y - 0.005, ctr.z);
   const bs = box.getSize(new THREE.Vector3()); ground.scale.set(bs.x * 1.25, bs.z * 1.6, 1);
   go('front'); spin(!matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (matchMedia('(max-width: 600px)').matches) setTimeout(() => { if (sheet.hidden && asm.hidden) menu(false); }, 4000);
   document.getElementById('load').remove();
 }
 const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
