@@ -65,7 +65,7 @@ body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff
 #load i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
 #load i s{display:block;height:100%;width:0;background:var(--sky);text-decoration:none}
 #hint{position:fixed;right:18px;top:calc(env(safe-area-inset-top) + 16px);font-size:13px;opacity:.7;text-align:right;max-width:20ch;pointer-events:none}
-@media(max-width:600px){#hint{display:none}header p{font-size:13px}}
+@media(max-width:600px){#hint{display:none}header{padding:calc(env(safe-area-inset-top) + 12px) 120px 10px 14px;background:linear-gradient(var(--bg) 70%,transparent)}header h1{font-size:19px}header p{display:none}}
 </style>
 </head>
 <body>
@@ -163,7 +163,7 @@ function go(v) {
     const t = new THREE.Vector3(box.min.x + size * 0.18, ctr.y + 0.15, ctr.z);
     const k = cam.aspect < 1 ? 1.5 : 1; ctl.target.copy(t); cam.position.set(t.x - 1.9 * k, t.y + 1.6 * k, t.z + 1.3 * k);
   } else {
-    const d = VIEWS[v], r = size * (cam.aspect < 1 ? 2.2 : 1.05);
+    const d = VIEWS[v], r = size * (cam.aspect < 1 ? 1.75 : 1.05);
     ctl.target.copy(ctr); cam.position.set(ctr.x + d[0] * r, ctr.y + d[1] * r, ctr.z + d[2] * r);
   }
   ctl.update();
@@ -380,6 +380,7 @@ function onModel(g) {
   ground.position.set(ctr.x, box.min.y - 0.005, ctr.z);
   const bs = box.getSize(new THREE.Vector3()); ground.scale.set(bs.x * 1.25, bs.z * 1.6, 1);
   go('front'); spin(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (matchMedia('(max-width: 600px)').matches) setTimeout(() => { if (sheet.hidden && asm.hidden) menu(false); }, 4000);
   document.getElementById('load').remove();
 }
 const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
