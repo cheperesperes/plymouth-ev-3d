@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plymouth 1955 eléctrico en 3D</title>
+<meta name="claude:search" content="Visor 3D interactivo de un Plymouth Suburban 1955 convertido a eléctrico con motor Nissan Leaf. Se gira, se acerca y se mueve el carro con el dedo o el ratón, con giro de 360 grados, vistas predefinidas y capas de carrocería, cristales, interior, chasis y tren motriz que se encienden y apagan. Modelo a pantalla completa con una barra de controles, como un configurador de autos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9f1f5,#0f1a20);--ink:light-dark(#10212b,#e8f1f5);--panel:light-dark(rgba(255,255,255,.86),rgba(16,30,38,.86));--line:light-dark(#c9d8e0,#2a3e49);--sky:#5a96b3;--red:#c8312b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+header{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 14px) 18px 28px;pointer-events:none;background:linear-gradient(var(--bg) 55%,transparent)}
+h1{margin:0;font-size:clamp(22px,4.2vw,36px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+header p{margin:6px 0 0;font-size:14px;max-width:46ch;opacity:.8}
+header b{color:var(--sky)}
+.key{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+.key span{width:12px;height:12px;border-radius:50%;background:var(--c);margin-left:4px}
+.key span:first-child{margin-left:0}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(760px,calc(100% - 20px));background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+button{flex:none;font:600 14px/1 "Inter Tight",system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#spin[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lbl{font-size:13px;opacity:.7;align-self:center;padding-right:2px;flex:none}
+#zoom{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:50%;transform:translateY(-50%);display:grid;gap:8px}
+#zoom button{width:52px;height:52px;padding:0;justify-content:center;font-size:26px;font-weight:600;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#zoom button:active{background:var(--ink);color:var(--bg)}
+#sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 130px);width:min(760px,calc(100% - 20px));max-height:52vh;overflow-y:auto;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:8px 12px 12px}
+#sheet[hidden]{display:none}
+#sheet h2{font-size:13px;font-weight:600;opacity:.7;margin:12px 4px 6px;display:flex;align-items:center;gap:7px}
+#sheet h2 span{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#sheet .grid{display:flex;flex-wrap:wrap;gap:6px}
+#sheet .grid button{min-height:40px}
+#now{display:flex;align-items:center;gap:6px}
+#now[hidden]{display:none}
+#now b{flex:1;font-size:15px;line-height:1.2;text-align:center;padding:0 4px}
+#now button{width:44px;padding:0;justify-content:center;font-size:18px}
+#partsBtn[aria-expanded=true]{background:var(--sky);border-color:var(--sky);color:#fff}
+#asm{display:grid;gap:6px}
+#asm[hidden]{display:none}
+#asm .top{display:flex;align-items:center;gap:8px}
+#asm b{flex:1;font-size:15px;line-height:1.25}
+#asm input{width:100%;height:32px;accent-color:var(--red)}
+#asmBtn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#pan{font-size:24px}
+#pan[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#load div{width:min(320px,70vw);text-align:center;font-size:14px}
+#load i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+#load i s{display:block;height:100%;width:0;background:var(--sky);text-decoration:none}
+#hint{position:fixed;right:18px;top:calc(env(safe-area-inset-top) + 16px);font-size:13px;opacity:.7;text-align:right;max-width:20ch;pointer-events:none}
+@media(max-width:600px){#hint{display:none}header p{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<header>
+  <h1>Plymouth Suburban 1955, eléctrico</h1>
+  <p>Motor <b>Nissan Leaf</b> con la caja Toyota hasta el eje trasero original. Capó abierto; modelo de diseño, diciembre 2026.</p>
+  <p class="key"><span style="--c:#22a45a"></span>Motor Leaf <span style="--c:#d6262b"></span>Acople y placas motor–caja <span style="--c:#db5c14"></span>Chasis</p>
+</header>
+<div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button></div>
+<div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
+<div id="sheet" hidden aria-label="Lista de piezas"></div>
+<nav id="bar" aria-label="Controles del visor">
+  <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div>
+    <input id="asmRange" type="range" min="0" max="9" step="0.01" value="0" aria-label="Avance del ensamblaje"></div>
+  <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
+  <div class="row" id="views">
+    <span class="lbl">Vista</span>
+    <button id="partsBtn" aria-expanded="false">☰ Piezas</button>
+    <button id="spin" aria-pressed="true">Giro 360°</button>
+    <button data-v="front">Frente ¾</button>
+    <button data-v="side">Lado</button>
+    <button data-v="rear">Atrás ¾</button>
+    <button data-v="top">Arriba</button>
+    <button data-v="under">Abajo</button>
+    <button data-v="bay">Motor</button>
+    <button data-v="inside">Dentro</button>
+    <button id="asmBtn" aria-pressed="false">⚙ Ensamblaje</button>
+  </div>
+  <div class="row" id="layers"><span class="lbl">Mostrar</span></div>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const host = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
+renderer.physicallyCorrectLights = true;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.autoRotate = true; ctl.autoRotateSpeed = 1.2;
+ctl.maxPolarAngle = Math.PI; ctl.minDistance = 0.02; ctl.maxDistance = 25;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(6, 10, 7); scene.add(sun);
+const under = new THREE.DirectionalLight(0xffffff, 1.4); under.position.set(2, -10, 3); scene.add(under);
+scene.add(new THREE.HemisphereLight(0xf4f8fb, 0x8a949c, 1.3));
+const fill = new THREE.DirectionalLight(0xffffff, 1.0); fill.position.set(-8, 5, -6); scene.add(fill);
+const head = new THREE.PointLight(0xffffff, 2.2, 0, 1.2); cam.add(head); scene.add(cam);
+const sh = document.createElement('canvas'); sh.width = sh.height = 256;
+{ const g = sh.getContext('2d'), r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  r.addColorStop(0, 'rgba(0,0,0,0.55)'); r.addColorStop(0.55, 'rgba(0,0,0,0.3)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256); }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false, side: THREE.FrontSide}));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+const LAYERS = [
+  {k: 'Body', t: 'Carrocería', c: '#5a96b3', on: true},
+  {k: 'Glass', t: 'Cristales', c: '#9fd3e0', on: true},
+  {k: 'Interior', t: 'Interior', c: '#c0bfb5', on: true},
+  {k: 'Chassis', t: 'Chasis', c: '#db5c14', on: true},
+  {k: 'Radiator', t: 'Radiador', c: '#333', on: true},
+  {k: 'Drivetrain', t: 'Tren motriz', c: '#2a59d1', on: true}
+];
+const groups = {};
+const lay = document.getElementById('layers');
+lay.insertAdjacentHTML('beforeend', LAYERS.map(l =>
+  `<button data-l="${l.k}" aria-pressed="${l.on}" style="--c:${l.c}"><span class="dot"></span>${l.t}</button>`).join(''));
+lay.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', on);
+  (groups[b.dataset.l] || []).forEach(o => o.visible = on || (cur >= 0 && o.material !== ghost));
+});
+
+let box, ctr = new THREE.Vector3(), size = 5;
+const VIEWS = {
+  front: [-1, 0.45, 0.85], side: [0, 0.18, 1], rear: [1, 0.45, 0.85], top: [0.001, 1, 0.001], under: [-0.35, -1, 0.25]
+};
+function go(v) {
+  spin(false);
+  if (v === 'inside') {
+    ctl.target.set(0.5, 0.78, 0.05); cam.position.set(2.25, 1.02, 0.3);
+  } else if (v === 'bay') {
+    const t = new THREE.Vector3(box.min.x + size * 0.18, ctr.y + 0.15, ctr.z);
+    const k = cam.aspect < 1 ? 1.5 : 1; ctl.target.copy(t); cam.position.set(t.x - 1.9 * k, t.y + 1.6 * k, t.z + 1.3 * k);
+  } else {
+    const d = VIEWS[v], r = size * (cam.aspect < 1 ? 2.2 : 1.05);
+    ctl.target.copy(ctr); cam.position.set(ctr.x + d[0] * r, ctr.y + d[1] * r, ctr.z + d[2] * r);
+  }
+  ctl.update();
+}
+const spinBtn = document.getElementById('spin');
+function spin(on) { ctl.autoRotate = on; spinBtn.setAttribute('aria-pressed', on); }
+spinBtn.addEventListener('click', () => {
+  const on = !ctl.autoRotate;
+  if (on) { ctl.target.copy(ctr); }
+  spin(on);
+});
+document.getElementById('views').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (b && box) go(b.dataset.v);
+});
+renderer.domElement.addEventListener('pointerdown', () => spin(false));
+
+function zoom(f) {
+  spin(false);
+  const off = cam.position.clone().sub(ctl.target);
+  const d = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, off.length() * f));
+  cam.position.copy(ctl.target).add(off.setLength(d)); ctl.update();
+}
+ctl.screenSpacePanning = true; ctl.panSpeed = 1.2; ctl.keyPanSpeed = 25;
+if (ctl.listenToKeyEvents) ctl.listenToKeyEvents(window);
+const panBtn = document.getElementById('pan');
+function panMode(on) {
+  panBtn.setAttribute('aria-pressed', on);
+  ctl.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  ctl.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  ctl.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+  if (on) spin(false);
+}
+panBtn.addEventListener('click', () => panMode(panBtn.getAttribute('aria-pressed') !== 'true'));
+let zt = null;
+function hold(id, f) {
+  const b = document.getElementById(id);
+  const stop = () => { clearInterval(zt); zt = null; };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); zoom(f); stop(); zt = setInterval(() => zoom(Math.pow(f, 0.35)), 60); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, stop));
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(f); } });
+}
+hold('zin', 0.8); hold('zout', 1.25);
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === '+' || e.key === '=') zoom(0.8);
+  if (e.key === '-' || e.key === '_') zoom(1.25);
+});
+const PARTS = [
+  ['carroceria', 'Carrocería', 'Body'], ['capo', 'Capó', 'Body'], ['techo', 'Techo', 'Body'], ['vano', 'Vano del motor', 'Body'],
+  ['cromados', 'Parachoques, parrilla y emblemas', 'Body'], ['luces', 'Faros y calaveras', 'Body'], ['ruedas', 'Ruedas y tapacubos', 'Body'],
+  ['cristales', 'Cristales', 'Glass'], ['interior', 'Interior: tablero, asientos y paneles', 'Interior'],
+  ['bastidor', 'Bastidor: largueros y travesaños', 'Chassis'], ['delantera', 'Suspensión delantera y dirección', 'Chassis'],
+  ['eje', 'Eje trasero Mercedes y frenos', 'Chassis'], ['ballestas', 'Ballestas traseras', 'Chassis'],
+  ['amortiguadores', 'Amortiguadores traseros', 'Chassis'], ['piso', 'Piso y bolsillo trasero', 'Chassis'],
+  ['tunel', 'Pared de fuego y túnel', 'Chassis'], ['bolsillo', 'Bolsillo del PDM', 'Chassis'], ['freno', 'Servofreno y bomba de freno', 'Chassis'],
+  ['radiador', 'Radiador y soporte', 'Radiator'],
+  ['motor', 'Motor Nissan Leaf', 'Drivetrain'], ['inversor', 'Inversor Leaf', 'Drivetrain'], ['pdm', 'PDM: cargador y 12 V', 'Drivetrain'],
+  ['acople', 'Acople motor–caja', 'Drivetrain'], ['placa_l', 'Placa adaptadora lado motor', 'Drivetrain'], ['tubo', 'Tubo espaciador y sello', 'Drivetrain'], ['placa_t', 'Placa adaptadora lado caja', 'Drivetrain'], ['soportes', 'Soportes del motor', 'Drivetrain'],
+  ['caja', 'Caja Toyota', 'Drivetrain'], ['cardan', 'Cardán', 'Drivetrain']
+];
+const byPart = {}; let list = [], cur = -1;
+const ghost = new THREE.MeshStandardMaterial({color: 0x9fb4bf, transparent: true, opacity: 0.07, depthWrite: false});
+const sheet = document.getElementById('sheet'), partsBtn = document.getElementById('partsBtn');
+const nowBox = document.getElementById('now'), nowName = document.getElementById('nowName');
+function buildSheet() {
+  list = PARTS.filter(p => byPart[p[0]]);
+  sheet.innerHTML = LAYERS.map(l => {
+    const items = list.filter(p => p[2] === l.k);
+    if (!items.length) return '';
+    return `<h2 style="--c:${l.c}"><span></span>${l.t}</h2><div class="grid">` +
+      items.map(p => `<button data-p="${p[0]}">${p[1]}</button>`).join('') + '</div>';
+  }).join('');
+}
+partsBtn.addEventListener('click', () => {
+  const open = sheet.hidden; sheet.hidden = !open; partsBtn.setAttribute('aria-expanded', open);
+});
+sheet.addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  focus(list.findIndex(p => p[0] === b.dataset.p));
+  sheet.hidden = true; partsBtn.setAttribute('aria-expanded', false);
+});
+function layerOn(k) { const b = lay.querySelector(`[data-l="${k}"]`); return !b || b.getAttribute('aria-pressed') === 'true'; }
+function focus(i) {
+  if (!list.length) return;
+  if (asmOn) { asmOn = false; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false); asmApply(STEPS.length); }
+  cur = (i + list.length) % list.length;
+  const [key, label] = list[cur];
+  spin(false);
+  Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
+    o.material = k === key ? o.userData.orig : ghost;
+    o.visible = k === key ? true : layerOn(o.userData.grp);
+  }));
+  const bb = new THREE.Box3(); byPart[key].forEach(o => bb.expandByObject(o));
+  const c = bb.getCenter(new THREE.Vector3()), r = Math.max(bb.getSize(new THREE.Vector3()).length(), 0.25);
+  const dir = cam.position.clone().sub(ctl.target).normalize();
+  if (Math.abs(dir.y) > 0.95) dir.set(-0.6, 0.45, 0.65).normalize();
+  ctl.target.copy(c); cam.position.copy(c).add(dir.multiplyScalar(r * (cam.aspect < 1 ? 2.6 : 1.6))); ctl.update();
+  nowName.textContent = `${label}  (${cur + 1}/${list.length})`; nowBox.hidden = false;
+}
+function showAll() {
+  cur = -1; nowBox.hidden = true;
+  Object.values(byPart).forEach(arr => arr.forEach(o => { o.material = o.userData.orig; o.visible = layerOn(o.userData.grp); }));
+  go('front');
+}
+document.getElementById('prev').addEventListener('click', () => focus(cur - 1));
+document.getElementById('next').addEventListener('click', () => focus(cur + 1));
+document.getElementById('all').addEventListener('click', showAll);
+addEventListener('keydown', e => {
+  if (cur < 0) return;
+  if (e.key === 'ArrowRight') focus(cur + 1);
+  if (e.key === 'ArrowLeft') focus(cur - 1);
+  if (e.key === 'Escape') showAll();
+});
+// assembly: each step brings its parts in from an exploded position (metres, x = toward the rear)
+const STEPS = [
+  {k: ['motor'], t: 'Motor Nissan Leaf (base)', d: [0, 0, 0]},
+  {k: ['placa_l'], t: 'Placa adaptadora lado motor, a los espárragos M10', d: [0.35, 0, 0]},
+  {k: ['tubo'], t: 'Tubo espaciador y sello', d: [0.6, 0, 0]},
+  {k: ['acople'], t: 'Acople al eje del motor, con 2 prisioneros M8', d: [0.45, 0.35, 0]},
+  {k: ['placa_t'], t: 'Placa adaptadora lado caja', d: [0.85, 0, 0]},
+  {k: ['caja'], t: 'Caja Toyota sobre el acople', d: [1.2, 0, 0]},
+  {k: ['soportes'], t: 'Soportes del motor al bastidor', d: [0, -0.45, 0]},
+  {k: ['inversor', 'pdm'], t: 'Inversor y PDM, delante del motor', d: [-0.5, 0.55, 0]},
+  {k: ['cardan'], t: 'Cardán hasta el eje trasero', d: [1.6, -0.1, 0]}
+];
+const asm = document.getElementById('asm'), asmBtn = document.getElementById('asmBtn'), asmRange = document.getElementById('asmRange');
+const asmStep = document.getElementById('asmStep'), asmPlay = document.getElementById('asmPlay');
+let asmOn = false, playing = false, saved = null;
+function asmApply(v) {
+  STEPS.forEach((st, i) => {
+    const f = Math.min(1, Math.max(0, i + 1 - v)), e = f * f * (3 - 2 * f);
+    st.k.forEach(k => (byPart[k] || []).forEach(o => {
+      if (!o.userData.home) o.userData.home = o.position.clone();
+      o.position.copy(o.userData.home).add(new THREE.Vector3(st.d[0] * e, st.d[1] * e, st.d[2] * e));
+      o.visible = f < 1 || i === 0 || v >= i;
+    }));
+  });
+  const i = Math.min(STEPS.length - 1, Math.floor(v));
+  asmStep.textContent = v >= STEPS.length ? 'Conjunto armado' : `Paso ${i + 1} de ${STEPS.length}: ${STEPS[i].t}`;
+}
+function asmEnter() {
+  asmOn = true; asm.hidden = false; nowBox.hidden = true; asmBtn.setAttribute('aria-pressed', true);
+  sheet.hidden = true; spin(false);
+  const keep = new Set(STEPS.flatMap(s => s.k));
+  Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
+    o.material = o.userData.orig; o.visible = keep.has(k);
+  }));
+  asmApply(STEPS.length); scene.updateMatrixWorld(true);
+  const bb = new THREE.Box3(); STEPS.filter(s => !s.k.includes('cardan')).flatMap(s => s.k).forEach(k => (byPart[k] || []).forEach(o => bb.expandByObject(o)));
+  bb.max.x += 1.2; bb.max.y += 0.5;
+  const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  const t = Math.tan(cam.fov * Math.PI / 360), d = 1.2 * Math.max(sz.x / cam.aspect, sz.y) / (2 * t) + sz.z / 2;
+  c.x -= 0.45; c.y -= 0.3;
+  ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(-1, 0.6, 0.75).normalize().multiplyScalar(d * 0.7)); ctl.update(); asmApply(0);
+  asmRange.max = STEPS.length; asmRange.value = 0; asmApply(0);
+}
+function asmExit() {
+  asmOn = false; playing = false; asmPlay.textContent = '▶'; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false);
+  asmApply(STEPS.length); showAll();
+}
+asmBtn.addEventListener('click', () => asmOn ? asmExit() : asmEnter());
+document.getElementById('asmExit').addEventListener('click', asmExit);
+asmRange.addEventListener('input', () => { playing = false; asmPlay.textContent = '▶'; asmApply(+asmRange.value); });
+asmPlay.addEventListener('click', () => {
+  if (+asmRange.value >= STEPS.length) asmRange.value = 0;
+  playing = !playing; asmPlay.textContent = playing ? '❚❚' : '▶';
+});
+let lastT = 0;
+function asmTick(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  if (asmOn && playing) {
+    const v = Math.min(STEPS.length, +asmRange.value + dt * 0.55);
+    asmRange.value = v; asmApply(v);
+    if (v >= STEPS.length) { playing = false; asmPlay.textContent = '▶'; }
+  }
+}
+const lt = document.getElementById('lt'), lp = document.getElementById('lp');
+const HILITE = [
+  {re: /Leaf.motor.scan/i, c: '#22a45a', metal: 0.25, rough: 0.45},
+  {re: /Coupler.v4|Set.screw/i, c: '#d6262b', metal: 0.6, rough: 0.3}
+];
+function onModel(g) {
+  const root = g.scene;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry.computeVertexNormals();
+    const grp = (o.userData && o.userData.group) || (o.parent && o.parent.userData && o.parent.userData.group) || 'Chassis';
+    (groups[grp] = groups[grp] || []).push(o);
+    const part = (o.userData && o.userData.part) || (o.parent && o.parent.userData && o.parent.userData.part) || grp.toLowerCase();
+    (byPart[part] = byPart[part] || []).push(o); o.userData.grp = grp; o.userData.orig = o.material;
+    const m = o.material;
+    m.side = THREE.DoubleSide;
+    m.envMapIntensity = 1.4;
+    const ca = o.geometry.attributes.color;
+    if (ca && !o.geometry.userData.soft) {
+      const a = ca.array, it = ca.itemSize, norm = ca.normalized ? (a instanceof Uint16Array ? 65535 : 255) : 1;
+      for (let i = 0; i < a.length; i++) if (i % it < 3) a[i] = Math.round((0.55 + 0.45 * a[i] / norm) * norm * 1e4) / 1e4 * (ca.normalized ? 1 : 1);
+      if (ca.normalized) for (let i = 0; i < a.length; i++) a[i] = Math.min(norm, Math.round(a[i]));
+      ca.needsUpdate = true; o.geometry.userData.soft = true;
+    }
+    if (m.transparent || grp === 'Glass') { m.depthWrite = false; o.renderOrder = 2; }
+  });
+  scene.add(root);
+  buildSheet();
+  box = new THREE.Box3().setFromObject(root);
+  box.getCenter(ctr); size = box.getSize(new THREE.Vector3()).length();
+  ground.position.set(ctr.x, box.min.y - 0.005, ctr.z);
+  const bs = box.getSize(new THREE.Vector3()); ground.scale.set(bs.x * 1.25, bs.z * 1.6, 1);
+  go('front'); spin(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.getElementById('load').remove();
+}
+const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
+(async () => {
+  try {
+    const r = await fetch('car.json');
+    const total = +r.headers.get('content-length') || 22600000;
+    const rd = r.body.getReader(); const chunks = []; let got = 0;
+    for (;;) {
+      const {done, value} = await rd.read(); if (done) break;
+      chunks.push(value); got += value.length;
+      lt.textContent = `Cargando el carro… ${(got / 1e6).toFixed(1)} de ${(total / 1e6).toFixed(0)} MB`;
+      lp.style.width = Math.min(100, 100 * got / total) + '%';
+    }
+    lt.textContent = 'Armando el modelo 3D…';
+    const txt = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+    const gl = JSON.parse(txt);
+    const u = gl.buffers[0].uri, raw = atob(u.slice(u.indexOf(',') + 1)), bin = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+    delete gl.buffers[0].uri;
+    const js = new TextEncoder().encode(JSON.stringify(gl));
+    const jl = Math.ceil(js.length / 4) * 4, bl = Math.ceil(bin.length / 4) * 4;
+    const out = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+    dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); out.fill(32, 20, 20 + jl); out.set(js, 20);
+    dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); out.set(bin, 28 + jl);
+    new THREE.GLTFLoader().parse(out.buffer, '', onModel, fail);
+  } catch (e) { fail(); }
+})();
+
+function fit() {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h;
+  cam.fov = w < h ? 50 : 35; cam.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(fit); ro.observe(host); fit();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) spin(false);
+renderer.setAnimationLoop(t => { asmTick(t || 0); ctl.update(); renderer.render(scene, cam); });
+}
+</script>
+</body>
+</html>
