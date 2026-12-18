@@ -29,7 +29,8 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 button .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
 #spin[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .lbl{font-size:13px;opacity:.7;align-self:center;padding-right:2px;flex:none}
-#zoom{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:50%;transform:translateY(-50%);display:grid;gap:8px}
+#zoom{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 18px);display:grid;gap:8px}
+body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + var(--barh, 150px) + 22px)}
 #zoom button{width:52px;height:52px;padding:0;justify-content:center;font-size:26px;font-weight:600;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #zoom button:active{background:var(--ink);color:var(--bg)}
 #sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 130px);width:min(760px,calc(100% - 20px));max-height:52vh;overflow-y:auto;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:8px 12px 12px}
@@ -59,6 +60,14 @@ body.min #bar{display:none}
 body.min.keep #bar{display:grid}
 #menuBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:5;min-height:44px;padding:0 16px;border-radius:22px;font-size:16px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff}
+#measure[aria-pressed=true]{background:#e0a21c;border-color:#e0a21c;color:#111}
+.mlab{position:fixed;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border-radius:14px;background:#e0a21c;color:#111;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.mlab[hidden]{display:none}
+.mlab .nm{outline:none;min-width:1ch}
+.mlab .nm:empty::before{content:"";}
+.mlab button{min-height:26px;width:26px;padding:0;justify-content:center;border-radius:13px;border:0;background:rgba(0,0,0,.15);color:#111;font-size:14px}
+#mtip{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:#e0a21c;color:#111;font:600 14px/1.2 system-ui,sans-serif;z-index:4}
+#mtip[hidden]{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 #load div{width:min(320px,70vw);text-align:center;font-size:14px}
 #load i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
@@ -76,7 +85,8 @@ body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff
 </header>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
-<div id="zoom" aria-label="Acercar y alejar"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button></div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button></div>
+<div id="mtip" hidden>Toca el primer punto</div>
 <div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
@@ -162,7 +172,12 @@ function go(v) {
     const t = new THREE.Vector3(box.min.x + size * 0.18, ctr.y + 0.15, ctr.z);
     const k = cam.aspect < 1 ? 1.5 : 1; ctl.target.copy(t); cam.position.set(t.x - 1.9 * k, t.y + 1.6 * k, t.z + 1.3 * k);
   } else {
-    const d = VIEWS[v], r = size * (cam.aspect < 1 ? 1.75 : 1.05);
+    const d = VIEWS[v];
+    let r = size * (cam.aspect < 1 ? 1.75 : 1.05);
+    if (v === 'side' || v === 'top' || v === 'under') {
+      const bs = box.getSize(new THREE.Vector3()), t = Math.tan(cam.fov * Math.PI / 360);
+      r = Math.max(r, 1.08 * (bs.x / 2) / (t * cam.aspect) + bs.z / 2);
+    }
     ctl.target.copy(ctr); cam.position.set(ctr.x + d[0] * r, ctr.y + d[1] * r, ctr.z + d[2] * r);
   }
   ctl.update();
@@ -179,6 +194,8 @@ document.getElementById('views').addEventListener('click', e => {
 });
 renderer.domElement.addEventListener('pointerdown', () => { spin(false); menu(false); });
 const menuBtn = document.getElementById('menuBtn');
+const barEl = document.getElementById('bar');
+new ResizeObserver(() => document.documentElement.style.setProperty('--barh', barEl.offsetHeight + 'px')).observe(barEl);
 function menu(on) {
   document.body.classList.toggle('min', !on); menuBtn.setAttribute('aria-expanded', on);
   menuBtn.textContent = on ? '✕ Ocultar' : '☰ Menú';
@@ -348,6 +365,55 @@ function asmTick(t) {
     if (v >= STEPS.length) { playing = false; asmPlay.textContent = '▶'; }
   }
 }
+// measuring: tap two points on the model; each result can be renamed (tap the text) or deleted (✕)
+const mBtn = document.getElementById('measure'), mtip = document.getElementById('mtip');
+const ray = new THREE.Raycaster(), mlist = [];
+let mOn = false, mA = null, mDown = null;
+const dotGeo = new THREE.SphereGeometry(1, 16, 12), mMat = new THREE.MeshBasicMaterial({color: 0xe0a21c, depthTest: false});
+const lineMat = new THREE.LineBasicMaterial({color: 0xe0a21c, depthTest: false});
+function dot(p) { const d = new THREE.Mesh(dotGeo, mMat); d.position.copy(p); d.renderOrder = 10; d.scale.setScalar(0.012); scene.add(d); return d; }
+function measureMode(on) {
+  mOn = on; mBtn.setAttribute('aria-pressed', on); mtip.hidden = !on;
+  mtip.textContent = 'Toca el primer punto';
+  if (on) { spin(false); if (panBtn.getAttribute('aria-pressed') === 'true') panMode(false); }
+  if (!on && mA) { scene.remove(mA.d); mA = null; }
+}
+mBtn.addEventListener('click', () => measureMode(!mOn));
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1}, cam);
+  const objs = []; scene.traverse(o => { if (o.isMesh && o.visible && o.material !== ghost && o !== ground && o.material !== mMat && !(o.userData.grp === 'Glass')) objs.push(o); });
+  const hit = ray.intersectObjects(objs, false).find(h => { let v = true; h.object.traverseAncestors(a => { if (!a.visible) v = false; }); return v; });
+  return hit ? hit.point.clone() : null;
+}
+renderer.domElement.addEventListener('pointerdown', e => { mDown = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!mOn || !mDown || Math.hypot(e.clientX - mDown[0], e.clientY - mDown[1]) > 6) return;
+  const p = pick(e); if (!p) return;
+  if (!mA) { mA = {p, d: dot(p)}; mtip.textContent = 'Toca el segundo punto'; return; }
+  const b = dot(p), g = new THREE.BufferGeometry().setFromPoints([mA.p, p]);
+  const line = new THREE.Line(g, lineMat); line.renderOrder = 10; scene.add(line);
+  const cm = mA.p.distanceTo(p) * 100;
+  const lab = document.createElement('div'); lab.className = 'mlab';
+  lab.innerHTML = `<span class="nm" contenteditable="true" spellcheck="false" aria-label="Nombre de la medida"></span><span class="v">${cm.toFixed(1)} cm · ${(cm / 2.54).toFixed(1)} in</span><button aria-label="Borrar medida">✕</button>`;
+  document.body.appendChild(lab);
+  const m = {a: mA.p, b: p, objs: [mA.d, b, line], lab};
+  lab.querySelector('button').addEventListener('click', () => { m.objs.forEach(o => scene.remove(o)); lab.remove(); mlist.splice(mlist.indexOf(m), 1); });
+  lab.querySelector('.nm').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
+  mlist.push(m); mA = null; mtip.textContent = 'Listo. Toca otro punto para medir otra vez';
+});
+const tmpV = new THREE.Vector3();
+function placeLabels() {
+  const r = renderer.domElement.getBoundingClientRect();
+  for (const m of mlist) {
+    tmpV.copy(m.a).add(m.b).multiplyScalar(0.5).project(cam);
+    const off = tmpV.z > 1;
+    m.lab.hidden = off;
+    if (!off) { m.lab.style.left = (r.left + (tmpV.x + 1) / 2 * r.width) + 'px'; m.lab.style.top = (r.top + (1 - tmpV.y) / 2 * r.height) + 'px'; }
+    const k = cam.position.distanceTo(m.a) * 0.006; m.objs[0].scale.setScalar(k); m.objs[1].scale.setScalar(cam.position.distanceTo(m.b) * 0.006);
+  }
+  if (mA) mA.d.scale.setScalar(cam.position.distanceTo(mA.p) * 0.006);
+}
 const lt = document.getElementById('lt'), lp = document.getElementById('lp');
 const HILITE = [
   {re: /Leaf.motor.scan/i, c: '#22a45a', metal: 0.25, rough: 0.45},
@@ -418,7 +484,7 @@ function fit() {
 }
 const ro = new ResizeObserver(fit); ro.observe(host); fit();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) spin(false);
-renderer.setAnimationLoop(t => { asmTick(t || 0); ctl.update(); renderer.render(scene, cam); });
+renderer.setAnimationLoop(t => { asmTick(t || 0); ctl.update(); placeLabels(); renderer.render(scene, cam); });
 }
 </script>
 </body>
