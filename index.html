@@ -55,7 +55,8 @@ header,#hint,#views,#layers,#zoom{transition:opacity .25s,transform .25s}
 body.min header{opacity:0;transform:translateY(-100%)}
 body.min #hint{opacity:0}
 body.min #views,body.min #layers{display:none}
-body.min #bar:not(:has(#asm:not([hidden]))):not(:has(#now:not([hidden]))){display:none}
+body.min #bar{display:none}
+body.min.keep #bar{display:grid}
 #menuBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:5;min-height:44px;padding:0 16px;border-radius:22px;font-size:16px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff}
 #load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
@@ -266,10 +267,10 @@ function focus(i) {
   const dir = cam.position.clone().sub(ctl.target).normalize();
   if (Math.abs(dir.y) > 0.95) dir.set(-0.6, 0.45, 0.65).normalize();
   ctl.target.copy(c); cam.position.copy(c).add(dir.multiplyScalar(r * (cam.aspect < 1 ? 2.6 : 1.6))); ctl.update();
-  nowName.textContent = `${label}  (${cur + 1}/${list.length})`; nowBox.hidden = false;
+  nowName.textContent = `${label}  (${cur + 1}/${list.length})`; nowBox.hidden = false; document.body.classList.add('keep');
 }
 function showAll() {
-  cur = -1; nowBox.hidden = true;
+  cur = -1; nowBox.hidden = true; document.body.classList.remove('keep');
   Object.values(byPart).forEach(arr => arr.forEach(o => { o.material = o.userData.orig; o.visible = layerOn(o.userData.grp); }));
   go('front');
 }
@@ -310,6 +311,7 @@ function asmApply(v) {
   asmStep.textContent = v >= STEPS.length ? 'Conjunto armado' : `Paso ${i + 1} de ${STEPS.length}: ${STEPS[i].t}`;
 }
 function asmEnter() {
+  document.body.classList.add('keep');
   asmOn = true; asm.hidden = false; nowBox.hidden = true; asmBtn.setAttribute('aria-pressed', true);
   sheet.hidden = true; spin(false);
   const keep = new Set(STEPS.flatMap(s => s.k));
@@ -326,6 +328,7 @@ function asmEnter() {
   asmRange.max = STEPS.length; asmRange.value = 0; asmApply(0);
 }
 function asmExit() {
+  document.body.classList.remove('keep');
   asmOn = false; playing = false; asmPlay.textContent = '▶'; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false);
   asmApply(STEPS.length); showAll();
 }
