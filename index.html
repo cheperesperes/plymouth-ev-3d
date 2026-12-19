@@ -290,7 +290,8 @@ const PARTS = [
   ['radiador', 'Radiador y soporte', 'Radiator'],
   ['motor', 'Motor Nissan Leaf', 'Drivetrain'], ['inversor', 'Inversor Leaf', 'Drivetrain'], ['pdm', 'PDM: cargador y 12 V', 'Drivetrain'],
   ['acople', 'Acople motor–caja', 'Drivetrain'], ['placa_l', 'Placa adaptadora lado motor', 'Drivetrain'], ['tubo', 'Tubo espaciador y sello', 'Drivetrain'], ['placa_t', 'Placa adaptadora lado caja', 'Drivetrain'], ['soportes', 'Soportes del motor', 'Drivetrain'],
-  ['caja', 'Caja Toyota', 'Drivetrain'], ['cardan', 'Cardán', 'Drivetrain']
+  ['caja', 'Caja Toyota', 'Drivetrain'], ['cardan', 'Cardán', 'Drivetrain'],
+  ['bateria_a', 'Batería delantera A: 5 módulos, 22,7 kWh', 'Drivetrain'], ['bateria_c', 'Batería trasera C: 11 módulos, 39,5 kWh', 'Drivetrain']
 ];
 const byPart = {}; let list = [], cur = -1;
 const ghost = new THREE.MeshStandardMaterial({color: 0x9fb4bf, transparent: true, opacity: 0.07, depthWrite: false});
@@ -355,7 +356,9 @@ const STEPS = [
   {k: ['caja'], t: 'Caja Toyota sobre el acople', d: [1.2, 0, 0]},
   {k: ['soportes'], t: 'Soportes del motor al bastidor', d: [0, -0.45, 0]},
   {k: ['inversor', 'pdm'], t: 'Inversor y PDM, delante del motor', d: [-0.5, 0.55, 0]},
-  {k: ['cardan'], t: 'Cardán hasta el eje trasero', d: [1.6, -0.1, 0]}
+  {k: ['cardan'], t: 'Cardán hasta el eje trasero', d: [1.6, -0.1, 0]},
+  {k: ['bateria_a'], t: 'Batería A delante del motor (sale por arriba con el capó abierto)', d: [0, 0.7, 0]},
+  {k: ['bateria_c'], t: 'Batería C en el bolsillo trasero (servicio desde el baúl)', d: [0, 0.7, 0]}
 ];
 const asm = document.getElementById('asm'), asmBtn = document.getElementById('asmBtn'), asmRange = document.getElementById('asmRange');
 const asmStep = document.getElementById('asmStep'), asmPlay = document.getElementById('asmPlay');
