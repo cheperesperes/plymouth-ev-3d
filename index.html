@@ -68,6 +68,7 @@ body.min.keep #bar{display:grid}
 body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff}
 #measure[aria-pressed=true]{background:#e0a21c;border-color:#e0a21c;color:#111}
 #xray[aria-pressed=true]{background:#2a9d8f;border-color:#2a9d8f;color:#fff}
+#vr{font-size:24px}
 .mlab{position:fixed;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border-radius:14px;background:#e0a21c;color:#111;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .mlab[hidden]{display:none}
 .mlab .nm{outline:none;min-width:1ch}
@@ -128,13 +129,14 @@ body.measuring #bar{display:none}
     <li><i>✂</i><span><b>Ver por dentro de una pieza:</b> con la pieza elegida, mueve <b>✂ Cortar</b> para abrirla como en un corte de taller, y toca <b>🔍 De cerca</b> para acercarte al corte y girar alrededor con el dedo (el corte se queda fijo). ✕ vuelve al carro normal.</span></li>
     <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
     <li><i>◐</i><span><b>Ver por dentro:</b> toca ◐ para que la parte de atrás se vuelva transparente y veas la obra (batería, piso, bastidor). Tócalo otra vez para ver el carro normal.</span></li>
+    <li><i>🥽</i><span><b>Realidad virtual:</b> si tu teléfono o visor lo permite (Meta Quest, Android con Cardboard) aparece 🥽. Te pone frente al carro a tamaño real. Gatillo o toque: gira el carro 45°. Botón lateral: parte de atrás transparente.</span></li>
     <li><i>📏</i><span><b>Medir:</b> toca 📏 y luego dos puntos del carro. Las medidas se guardan solas en este teléfono. En la lista puedes ponerles nombre, borrarlas, copiarlas, compartirlas por WhatsApp o descargarlas.</span></li>
   </ul>
   <button class="ok" id="helpOk">Entendido</button>
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover<br>? para ayuda</div>
-<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="true" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button></div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="true" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽</button></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
   <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir">Listo</button></div>
   <ul id="mpList"></ul>
@@ -613,8 +615,9 @@ const HILITE = [
   {re: /Leaf.motor.scan/i, c: '#22a45a', metal: 0.25, rough: 0.45},
   {re: /Coupler.v4|Set.screw/i, c: '#d6262b', metal: 0.6, rough: 0.3}
 ];
+let carRoot = null;
 function onModel(g) {
-  const root = g.scene;
+  const root = g.scene; carRoot = root;
   root.traverse(o => {
     if (!o.isMesh) return;
     o.geometry.computeVertexNormals();
@@ -683,6 +686,32 @@ function fit() {
 }
 const ro = new ResizeObserver(fit); ro.observe(host); fit();
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) spin(false);
+// VR: real-size car on the floor 3.2 m in front, trigger turns it 45 degrees
+{
+  const vrBtn = document.getElementById('vr'), pivot = new THREE.Group(); let xs = null, gPos = null;
+  if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrBtn.hidden = !ok; }).catch(() => {});
+  [0, 1].forEach(i => { const c = renderer.xr.getController(i); scene.add(c);
+    c.addEventListener('select', () => { pivot.rotation.y += Math.PI / 4; });
+    c.addEventListener('squeeze', () => setRear(!rearOn)); });
+  function enter(sess) {
+    xs = sess; spin(false); gPos = ground.position.clone();
+    pivot.position.set(0, 0, -3.2); pivot.rotation.y = 0; scene.add(pivot);
+    pivot.add(carRoot); carRoot.position.set(-ctr.x, -box.min.y, -ctr.z);
+    pivot.add(ground); ground.position.set(0, 0.002, 0);
+    renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setSession(sess);
+    sess.addEventListener('end', leave);
+  }
+  function leave() {
+    xs = null; renderer.xr.enabled = false;
+    scene.add(carRoot); carRoot.position.set(0, 0, 0); scene.add(ground); ground.position.copy(gPos); scene.remove(pivot);
+    go('side');
+  }
+  vrBtn.addEventListener('click', () => {
+    if (xs) { xs.end(); return; }
+    if (!carRoot) return;
+    navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor']}).then(enter).catch(e => alert('No se pudo abrir la realidad virtual: ' + e.message));
+  });
+}
 renderer.setAnimationLoop(t => { asmTick(t || 0); ctl.update(); placeLabels(); renderer.render(scene, cam); });
 }
 </script>
