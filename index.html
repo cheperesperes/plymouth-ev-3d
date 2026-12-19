@@ -116,7 +116,7 @@ body.measuring #bar{display:none}
     <li><i>🤏</i><span><b>Acercar o alejar:</b> pellizca con dos dedos, o usa <b>+</b> y <b>−</b>.</span></li>
     <li><i>✥</i><span><b>Mover:</b> toca ✥ y arrastra para subir, bajar o correr el carro. También con dos dedos.</span></li>
     <li><i>⌂</i><span><b>Volver:</b> toca ⌂ para ver el carro completo otra vez.</span></li>
-    <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más.</span></li>
+    <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
     <li><i>≡</i><span><b>Piezas:</b> en el menú, toca una pieza para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
     <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
     <li><i>📏</i><span><b>Medir:</b> toca 📏 y luego dos puntos del carro. Las medidas se guardan solas en este teléfono. En la lista puedes ponerles nombre, borrarlas, copiarlas, compartirlas por WhatsApp o descargarlas.</span></li>
@@ -198,8 +198,29 @@ const groups = {};
 const lay = document.getElementById('layers');
 lay.insertAdjacentHTML('beforeend', LAYERS.map(l =>
   `<button data-l="${l.k}" aria-pressed="${l.on}" style="--c:${l.c}"><span class="dot"></span>${l.t}</button>`).join(''));
+// rear of the body fades to see-through so the build work behind the front doors stays visible
+const REAR = {uCut: {value: 2.2}, uFade: {value: 0.35}, uMin: {value: 0.12}};
+const FADE_PARTS = ['carroceria', 'techo', 'interior'];
+let rearOn = true; try { rearOn = localStorage.getItem('ply55rear') !== '0'; } catch (e) {}
+lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" aria-pressed="${rearOn}" style="--c:#7fd1c7"><span class="dot"></span>Atrás transparente</button>`);
+function setRear(on) {
+  rearOn = on; REAR.uMin.value = on ? 0.12 : 1.0;
+  document.getElementById('rearBtn').setAttribute('aria-pressed', on);
+  try { localStorage.setItem('ply55rear', on ? '1' : '0'); } catch (e) {}
+}
+document.getElementById('rearBtn').addEventListener('click', e => { e.stopPropagation(); setRear(!rearOn); });
+function fadeRear(o) {
+  const m = o.material.clone(); o.material = m; o.userData.orig = m;
+  m.transparent = true; o.renderOrder = 1;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, REAR);
+    sh.vertexShader = 'varying float vWX;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWX = (modelMatrix * vec4(transformed, 1.0)).x;');
+    sh.fragmentShader = 'uniform float uCut, uFade, uMin;\nvarying float vWX;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a *= mix(1.0, uMin, smoothstep(uCut, uCut + uFade, vWX));');
+  };
+  m.customProgramCacheKey = () => 'rearfade';
+}
 lay.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.id === 'rearBtn') return;
   const on = b.getAttribute('aria-pressed') !== 'true';
   b.setAttribute('aria-pressed', on);
   (groups[b.dataset.l] || []).forEach(o => o.visible = on || (cur >= 0 && o.material !== ghost));
@@ -559,7 +580,9 @@ function onModel(g) {
       ca.needsUpdate = true; o.geometry.userData.soft = true;
     }
     if (m.transparent || grp === 'Glass') { m.depthWrite = false; o.renderOrder = 2; }
+    else if (FADE_PARTS.includes(part)) fadeRear(o);
   });
+  setRear(rearOn);
   scene.add(root);
   buildSheet();
   box = new THREE.Box3().setFromObject(root);
