@@ -41,6 +41,12 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #sheet .grid button{min-height:40px}
 #now{display:flex;align-items:center;gap:6px}
 #now[hidden]{display:none}
+#cutRow{display:flex;align-items:center;gap:8px;margin-top:6px}
+#cutRow[hidden]{display:none}
+#cutRow span{font-size:14px;white-space:nowrap}
+#cutRow input{flex:1;height:32px;accent-color:#2a9d8f}
+#cutRow button{white-space:nowrap}
+#inside[aria-pressed=true]{background:#2a9d8f;border-color:#2a9d8f;color:#fff}
 #now b{flex:1;font-size:15px;line-height:1.2;text-align:center;padding:0 4px}
 #now button{width:44px;padding:0;justify-content:center;font-size:18px}
 #partsBtn[aria-expanded=true]{background:var(--sky);border-color:var(--sky);color:#fff}
@@ -118,7 +124,8 @@ body.measuring #bar{display:none}
     <li><i>✥</i><span><b>Mover:</b> toca ✥ y arrastra para subir, bajar o correr el carro. También con dos dedos.</span></li>
     <li><i>⌂</i><span><b>Volver:</b> toca ⌂ para ver el carro completo otra vez.</span></li>
     <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
-    <li><i>≡</i><span><b>Piezas:</b> en el menú, toca una pieza para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
+    <li><i>≡</i><span><b>Piezas:</b> toca una pieza en el carro (o búscala en ☰ Piezas) para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
+    <li><i>✂</i><span><b>Ver por dentro de una pieza:</b> con la pieza elegida, mueve <b>✂ Cortar</b> para abrirla como en un corte de taller, y toca <b>🔍 De cerca</b> para acercarte al corte y girar alrededor con el dedo (el corte se queda fijo). ✕ vuelve al carro normal.</span></li>
     <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
     <li><i>◐</i><span><b>Ver por dentro:</b> toca ◐ para que la parte de atrás se vuelva transparente y veas la obra (batería, piso, bastidor). Tócalo otra vez para ver el carro normal.</span></li>
     <li><i>📏</i><span><b>Medir:</b> toca 📏 y luego dos puntos del carro. Las medidas se guardan solas en este teléfono. En la lista puedes ponerles nombre, borrarlas, copiarlas, compartirlas por WhatsApp o descargarlas.</span></li>
@@ -140,6 +147,7 @@ body.measuring #bar{display:none}
   <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div>
     <input id="asmRange" type="range" min="0" max="9" step="0.01" value="0" aria-label="Avance del ensamblaje"></div>
   <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
+  <div id="cutRow" hidden><span>✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor">🔍 De cerca</button></div>
   <div class="row" id="views">
     <span class="lbl">Vista</span>
     <button id="partsBtn" aria-expanded="false">☰ Piezas</button>
@@ -340,8 +348,37 @@ sheet.addEventListener('click', e => {
   sheet.hidden = true; partsBtn.setAttribute('aria-expanded', false);
 });
 function layerOn(k) { const b = lay.querySelector(`[data-l="${k}"]`); return !b || b.getAttribute('aria-pressed') === 'true'; }
+// section cut and inside view for the selected part
+renderer.localClippingEnabled = true;
+const cutPlane = new THREE.Plane(), cutRow = document.getElementById('cutRow'), cutIn = document.getElementById('cut'), insideBtn = document.getElementById('inside');
+let cutMats = [], cutC = new THREE.Vector3(), cutR = 1, insideOn = false;
+function clearCut() {
+  cutMats.forEach(m => { m.clippingPlanes = null; m.needsUpdate = true; }); cutMats = [];
+  cutIn.value = 0; setInside(false); cutRow.hidden = true;
+}
+function applyCut() {
+  const t = +cutIn.value, dir = ctl.target.clone().sub(cam.position).normalize();
+  cutPlane.normal.copy(dir); cutPlane.constant = -dir.dot(cutC.clone().addScaledVector(dir, -cutR + 2 * cutR * t));
+  cutMats.forEach(m => { const on = t > 0.001; if (!!m.clippingPlanes !== on) { m.clippingPlanes = on ? [cutPlane] : null; m.needsUpdate = true; } });
+}
+cutIn.addEventListener('input', applyCut);
+ctl.addEventListener('change', () => { if (cutMats.length && +cutIn.value > 0.001 && !insideOn) applyCut(); });
+function setInside(on) {
+  insideOn = on; insideBtn.setAttribute('aria-pressed', on);
+  if (on) {
+    if (+cutIn.value < 0.001) { cutIn.value = 0.5; applyCut(); }
+    const dir = ctl.target.clone().sub(cam.position).normalize();
+    cam.near = Math.max(0.002, cutR * 0.02); cam.updateProjectionMatrix();
+    ctl.target.copy(cutC); cam.position.copy(cutC).addScaledVector(dir, -cutR * 1.35); ctl.update();
+  } else if (cam.near !== 0.05) {
+    cam.near = 0.05; cam.updateProjectionMatrix();
+    if (cur >= 0) { const dir = new THREE.Vector3(-0.6, 0.45, 0.65).normalize(); ctl.target.copy(cutC); cam.position.copy(cutC).addScaledVector(dir, Math.max(cutR * 2, 0.25) * (cam.aspect < 1 ? 2.6 : 1.6)); ctl.update(); }
+  }
+}
+insideBtn.addEventListener('click', () => setInside(!insideOn));
 function focus(i) {
   if (!list.length) return;
+  clearCut();
   if (asmOn) { asmOn = false; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false); asmApply(STEPS.length); }
   cur = (i + list.length) % list.length;
   const [key, label] = list[cur];
@@ -355,9 +392,11 @@ function focus(i) {
   const dir = cam.position.clone().sub(ctl.target).normalize();
   if (Math.abs(dir.y) > 0.95) dir.set(-0.6, 0.45, 0.65).normalize();
   ctl.target.copy(c); cam.position.copy(c).add(dir.multiplyScalar(r * (cam.aspect < 1 ? 2.6 : 1.6))); ctl.update();
+  cutC.copy(c); cutR = r / 2; cutMats = [...new Set(byPart[key].map(o => o.material))]; cutRow.hidden = false;
   nowName.textContent = `${label}  (${cur + 1}/${list.length})`; nowBox.hidden = false; document.body.classList.add('keep');
 }
 function showAll() {
+  clearCut();
   cur = -1; nowBox.hidden = true; document.body.classList.remove('keep');
   Object.values(byPart).forEach(arr => arr.forEach(o => { o.material = o.userData.orig; o.visible = layerOn(o.userData.grp); }));
   go('front');
@@ -461,6 +500,16 @@ function pick(e) {
   return hit ? hit.point.clone() : null;
 }
 renderer.domElement.addEventListener('pointerdown', e => { mDown = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (mOn || asmOn || insideOn || !mDown || Math.hypot(e.clientX - mDown[0], e.clientY - mDown[1]) > 6) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1}, cam);
+  const objs = []; scene.traverse(o => { if (o.isMesh && o.visible && o.userData.part && o.material !== ghost && o.userData.grp !== 'Glass') objs.push(o); });
+  const hit = ray.intersectObjects(objs, false).find(h => { let v = true; h.object.traverseAncestors(a => { if (!a.visible) v = false; }); return v && !(rearOn && FADE_PARTS.includes(h.object.userData.part) && h.point.x > REAR.uCut.value); });
+  if (!hit) return;
+  const k = hit.object.userData.part, idx = list.findIndex(p => p[0] === k);
+  if (idx >= 0 && idx !== cur) focus(idx);
+});
 renderer.domElement.addEventListener('pointerup', e => {
   if (!mOn || !mDown || Math.hypot(e.clientX - mDown[0], e.clientY - mDown[1]) > 6) return;
   const p = pick(e); if (!p) return;
@@ -572,7 +621,7 @@ function onModel(g) {
     const grp = (o.userData && o.userData.group) || (o.parent && o.parent.userData && o.parent.userData.group) || 'Chassis';
     (groups[grp] = groups[grp] || []).push(o);
     const part = (o.userData && o.userData.part) || (o.parent && o.parent.userData && o.parent.userData.part) || grp.toLowerCase();
-    (byPart[part] = byPart[part] || []).push(o); o.userData.grp = grp; o.userData.orig = o.material;
+    (byPart[part] = byPart[part] || []).push(o); o.userData.part = part; o.userData.grp = grp; o.userData.orig = o.material;
     const m = o.material;
     m.side = THREE.DoubleSide;
     m.envMapIntensity = 1.4;
