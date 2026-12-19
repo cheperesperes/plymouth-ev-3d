@@ -655,7 +655,7 @@ const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga l
 (async () => {
   try {
     const r = await fetch('car.json');
-    const total = +r.headers.get('content-length') || 22600000;
+    const total = Math.max(+r.headers.get('content-length') || 0, 22580000); // server may send it gzipped: count against the real size
     const rd = r.body.getReader(); const chunks = []; let got = 0;
     for (;;) {
       const {done, value} = await rd.read(); if (done) break;
