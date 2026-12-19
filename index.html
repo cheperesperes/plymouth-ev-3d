@@ -61,6 +61,7 @@ body.min.keep #bar{display:grid}
 #menuBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:5;min-height:44px;padding:0 16px;border-radius:22px;font-size:16px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff}
 #measure[aria-pressed=true]{background:#e0a21c;border-color:#e0a21c;color:#111}
+#xray[aria-pressed=true]{background:#2a9d8f;border-color:#2a9d8f;color:#fff}
 .mlab{position:fixed;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border-radius:14px;background:#e0a21c;color:#111;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .mlab[hidden]{display:none}
 .mlab .nm{outline:none;min-width:1ch}
@@ -119,13 +120,14 @@ body.measuring #bar{display:none}
     <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
     <li><i>≡</i><span><b>Piezas:</b> en el menú, toca una pieza para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
     <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
+    <li><i>◐</i><span><b>Ver por dentro:</b> toca ◐ para que la parte de atrás se vuelva transparente y veas la obra (batería, piso, bastidor). Tócalo otra vez para ver el carro normal.</span></li>
     <li><i>📏</i><span><b>Medir:</b> toca 📏 y luego dos puntos del carro. Las medidas se guardan solas en este teléfono. En la lista puedes ponerles nombre, borrarlas, copiarlas, compartirlas por WhatsApp o descargarlas.</span></li>
   </ul>
   <button class="ok" id="helpOk">Entendido</button>
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover<br>? para ayuda</div>
-<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button></div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="true" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
   <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir">Listo</button></div>
   <ul id="mpList"></ul>
@@ -206,9 +208,11 @@ lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" aria-pressed="${rearOn
 function setRear(on) {
   rearOn = on; REAR.uMin.value = on ? 0.12 : 1.0;
   document.getElementById('rearBtn').setAttribute('aria-pressed', on);
+  document.getElementById('xray').setAttribute('aria-pressed', on);
   try { localStorage.setItem('ply55rear', on ? '1' : '0'); } catch (e) {}
 }
 document.getElementById('rearBtn').addEventListener('click', e => { e.stopPropagation(); setRear(!rearOn); });
+document.getElementById('xray').addEventListener('click', () => setRear(!rearOn));
 function fadeRear(o) {
   const m = o.material.clone(); o.material = m; o.userData.orig = m;
   m.transparent = true; o.renderOrder = 1;
