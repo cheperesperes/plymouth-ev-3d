@@ -52,6 +52,11 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #partsBtn[aria-expanded=true]{background:var(--sky);border-color:var(--sky);color:#fff}
 #asm{display:grid;gap:6px}
 #sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}#sch .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}#sch .h span{flex:1}#sch .h button{width:26px;height:26px;font-size:12px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
+body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuBtn,body.tour #helpBtn,body.tour #hint,body.tour #sch{display:none!important}
+#tour{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:8;pointer-events:none;padding:0 14px;text-align:center;color:#fff}#tour[hidden]{display:none}
+#tour .pct{font:800 58px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 18px rgba(60,255,122,.7)}#tour .pct small{display:block;font-size:15px;font-weight:600;color:#d8ffe5;text-shadow:none;margin-top:4px}
+#tour .cap{background:rgba(8,13,18,.72);border-radius:14px;padding:12px 18px;max-width:640px}#tour .cap b{display:block;font-size:22px;margin-bottom:4px}#tour .cap span{font-size:17px;line-height:1.35}
+#tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
 #flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
 #asm .top{display:flex;align-items:center;gap:8px}
@@ -156,6 +161,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
 <div id="mtip" hidden>Toca el primer punto</div>
 <div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
 <div id="sch" hidden><div class="h"><span id="schT"></span><button id="schX" aria-label="Cerrar el esquema">✕</button></div><svg id="schSvg" viewBox="-18 0 396 262" role="img" aria-label="Esquema del flujo de energía"></svg></div>
+<div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain">▶ Ver otra vez</button><button id="tourTech">Ver detalles técnicos</button></div><div class="tip" id="tourTip">Toca la pantalla para salir</div></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
   <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div>
@@ -165,6 +171,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
   <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false">🚗 Manejando</button><button id="schBtn" aria-pressed="false">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
   <div class="row" id="views">
     <span class="lbl">Vista</span>
+    <button id="tourBtn">▶ Así funciona</button>
     <button id="partsBtn" aria-expanded="false">☰ Piezas</button>
     <button id="spin" aria-pressed="true">Giro 360°</button>
     <button data-v="front">Frente ¾</button>
@@ -704,7 +711,8 @@ function onModel(g) {
   go('front'); spin(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.getElementById('load').remove();
   loadM();
-  if (/energia|manejo/.test(location.hash)) { if (/manejo/.test(location.hash)) flowMode = 'manejo'; flowSet(true); spin(false); go('rear'); }
+  if (/asi/.test(location.hash)) tourStart();
+  else if (/energia|manejo/.test(location.hash)) { if (/manejo/.test(location.hash)) flowMode = 'manejo'; flowSet(true); spin(false); go('rear'); }
   let seen = false; try { seen = localStorage.getItem('ply55help') === '1'; } catch (e) {}
   if (!seen) setTimeout(() => help(true), 600);
 }
@@ -797,9 +805,9 @@ function fTube(pts, color, r, op) {
   for (let i = 1; i < pts.length; i++) { cp.add(new THREE.LineCurve3(pts[i - 1], pts[i])); len += pts[i].distanceTo(pts[i - 1]); }
   const seg = Math.max(24, Math.round(len * 80)), rad = 8;
   const geo = new THREE.TubeGeometry(cp, seg, r, rad, false);
-  const m = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({color, transparent: true, opacity: op || 0.95, depthTest: false}));
+  const m = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({color, transparent: true, opacity: op || 0.95, depthTest: false, toneMapped: false}));
   m.renderOrder = 20; m.frustumCulled = false; flowG.add(m);
-  const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0.12, depthTest: false}));
+  const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0.12, depthTest: false, toneMapped: false}));
   ghost.renderOrder = 19; ghost.frustumCulled = false; flowG.add(ghost);
   return {m, ghost, len, seg, rad};
 }
@@ -811,14 +819,15 @@ function flowBuild() {
   const ph = [loop[0]].concat(inv ? [inv] : [], mot ? [mot] : []);
   flowSets.carga = [fTube(ac, 0xffd23a, 0.022), fTube(loop, 0x3cff7a, 0.022)];
   flowSets.manejo = [fTube(loop.slice().reverse(), 0xff8a1a, 0.022)].concat(ph.length > 1 ? [fTube(ph, 0xff3b3b, 0.03)] : []);
+  flowSets.regen = (ph.length > 1 ? [fTube(ph.slice().reverse(), 0x3cff7a, 0.03)] : []).concat([fTube(loop, 0x3cff7a, 0.022)]);
   flowSets.lv = lv.map(p => fTube(p, 0x4aa3ff, 0.012, 0.8));
 }
 function flowShow() {
-  ['carga', 'manejo'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = flowOn && k === flowMode; if (k !== flowMode || !flowOn) S.m.visible = false; }));
+  ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = flowOn && k === flowMode; if (k !== flowMode || !flowOn) S.m.visible = false; }));
   flowSets.lv.forEach(S => { S.ghost.visible = flowOn; if (!flowOn) S.m.visible = false; });
   schDraw();
   flowBox.querySelectorAll('[data-fm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fm === flowMode));
-  document.getElementById('flowTxt').innerHTML = FLOW_TXT[flowMode];
+  document.getElementById('flowTxt').innerHTML = FLOW_TXT[flowMode] || '';
 }
 function flowSet(on) {
   if (!carRoot) return;
@@ -840,7 +849,7 @@ let schOn = false, schLen = 0;
 const schBox = document.getElementById('sch'), schSvg = document.getElementById('schSvg'), schBtn = document.getElementById('schBtn');
 function schDraw() {
   schBox.hidden = !(flowOn && schOn); schBtn.setAttribute('aria-pressed', schOn);
-  const S = SCH[flowMode]; document.getElementById('schT').textContent = S.t;
+  const S = SCH[flowMode] || SCH.carga; document.getElementById('schT').textContent = S.t;
   const d = 'M' + S.n.map(p => p[0] + ' ' + p[1]).join(' L');
   let h = `<path d="${d}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6" stroke-linejoin="round"/>` +
     `<path id="schRun" d="${d}" fill="none" stroke="${S.c}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${S.c})"/>`;
@@ -858,17 +867,76 @@ function schTick(t) {
 }
 schBtn.addEventListener('click', () => { schOn = !schOn; schDraw(); });
 document.getElementById('schX').addEventListener('click', () => { schOn = false; schDraw(); });
-function growSeq(list, t) {
-  const tot = list.reduce((q, S) => q + S.len, 0) / FLOW_V + FLOW_HOLD;
+// customer tour "Así funciona": charge, drive, brake, safety; the camera glides between scenes
+let camTw = null;
+function camTo(v, dur) {
+  const p0 = cam.position.clone(), t0 = ctl.target.clone(); go(v);
+  camTw = {p0, t0, p1: cam.position.clone(), t1: ctl.target.clone(), s: nowT, d: dur * 1000};
+  cam.position.copy(p0); ctl.target.copy(t0); ctl.update();
+}
+function camTick(t) {
+  if (!camTw) return;
+  let f = Math.min(1, (t - camTw.s) / camTw.d); f = f * f * (3 - 2 * f);
+  cam.position.lerpVectors(camTw.p0, camTw.p1, f); ctl.target.lerpVectors(camTw.t0, camTw.t1, f);
+  if (f >= 1) camTw = null;
+}
+const TOUR = [
+  {v: 'rear', m: 'carga', d: 7, h: '1 · Cargar', s: 'Enchufas en la tapa de gasolina y la energía llena la batería.', pct: true},
+  {v: 'bay', m: 'manejo', d: 6, h: '2 · Manejar', s: 'Las baterías mandan la energía al motor Nissan Leaf.'},
+  {v: 'front', m: 'regen', d: 6, h: '3 · Frenar', s: 'Al frenar, el motor se vuelve generador y recarga la batería.'},
+  {v: 'rear', m: null, d: 4, h: 'Seguro', s: 'Alto voltaje sellado, con corte de servicio y fusible principal.'}
+];
+let tourOn = false, tourT = 0, tourI = -1, tourDone = false;
+const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
+function tourScene(i) {
+  const S = TOUR[i]; tourI = i;
+  document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
+  camTo(S.v, 1.6);
+  if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
+  flowShow(); tourPct.hidden = !S.pct;
+}
+function tourStart() {
+  if (!carRoot) return;
+  if (asmOn) document.getElementById('asmExit').click();
+  if (!flowG) flowBuild();
+  setRear(true); spin(false);
+  document.body.classList.add('tour'); tourBox.hidden = false;
+  document.getElementById('tourEnd').hidden = true; document.getElementById('tourTip').hidden = false;
+  tourOn = true; tourDone = false; tourT = nowT; tourScene(0);
+}
+function tourStop() {
+  tourOn = false; tourBox.hidden = true; document.body.classList.remove('tour');
+  flowDur = 0; flowSet(false);
+}
+function tourTick(t) {
+  if (!tourOn || tourDone) return;
+  let e = (t - tourT) / 1000, i = 0;
+  while (i < TOUR.length && e >= TOUR[i].d) { e -= TOUR[i].d; i++; }
+  if (i >= TOUR.length) { tourDone = true; document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true; return; }
+  if (i !== tourI) tourScene(i);
+  if (TOUR[i].pct) tourPct.innerHTML = Math.round(20 + 80 * Math.min(1, e / (TOUR[i].d - FLOW_HOLD))) + '%<small>Batería de 62 kWh</small>';
+}
+document.getElementById('tourBtn').addEventListener('click', tourStart);
+document.getElementById('tourAgain').addEventListener('click', e => { e.stopPropagation(); tourStart(); });
+document.getElementById('tourTech').addEventListener('click', e => {
+  e.stopPropagation(); tourStop(); flowMode = 'carga'; schOn = true; flowSet(true);
+  if (document.body.classList.contains('min')) document.getElementById('menuBtn').click();
+});
+document.getElementById('view').addEventListener('pointerdown', () => { if (tourOn && !tourDone) tourStop(); });
+let flowT0 = 0, nowT = 0, flowDur = 0;
+function growSeq(list, t, dur) {
+  const sum = list.reduce((q, S) => q + S.len, 0), v = dur ? sum / dur : FLOW_V;
+  const tot = sum / v + FLOW_HOLD;
   let tt = (t / 1000) % tot;
   list.forEach(S => {
-    const d = S.len / FLOW_V, f = Math.max(0, Math.min(1, tt / d)); tt -= d;
+    const d = S.len / v, f = Math.max(0, Math.min(1, tt / d)); tt -= d;
     S.m.geometry.setDrawRange(0, Math.floor(f * S.seg) * S.rad * 6); S.m.visible = f > 0;
   });
 }
 function flowTick(t) {
+  nowT = t; tourTick(t); camTick(t);
   if (flowOn) {
-    growSeq(flowSets[flowMode], t);
+    growSeq(flowSets[flowMode], t - flowT0, flowDur);
     flowSets.lv.forEach(S => growSeq([S], t * 0.5));
   }
   schTick(t);
