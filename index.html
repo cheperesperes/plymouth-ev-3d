@@ -998,6 +998,8 @@ const TOUR = [
   {v: 'rear', m: null, d: 10, h: '3 · Seguro', s: 'Corte de servicio (MSD), fusible principal y contactores', safe: true}
 ];
 const LV_DRIVE = 0.68;
+// usable capacity not measured yet: 59 kWh (ev-database usable) to 62 kWh (Nissan nominal)
+const PACK_USE = [59, 62];
 // Leaf e+ onboard charger caps AC charging at 6.6 kW: 0-100 % takes about 10 h 45 min (ev-database.org, car 1144)
 const CHG_KW = 6.6, CHG_FULL_H = 10.75;
 const hm = h => { const t = Math.round(h * 60); return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0'); };
@@ -1053,8 +1055,8 @@ function tourTick(t) {
     lvl = 1 - (1 - LV_DRIVE) * ez; fillSet(lvl, true);
     wheelW = Math.min(9, wheelW + dt * 4);
     const used = PACK * (1 - lvl);
-    txt = '<span><i>' + Math.round(used * 1000 / WH_KM) + '</i>km recorridos</span><span><i>≈' + Math.round(PACK * 1000 / WH_KM) + '</i>km con carga llena</span>';
-    note = '<em>a ' + CAR.kmh + ' km/h constante · 3.000 kg · Cd 0,474 · área 2,385 m² · rodadura 0,012 · ' + Math.round(WH_KM) + ' Wh/km = ' + fmt1(1000 / WH_KM) + ' km por kWh · batería ' + PACK + ' kWh nominal</em>';
+    txt = '<span><i>' + Math.round(used * 1000 / WH_KM) + '</i>km recorridos</span><span><i>≈' + PACK_USE.map(k => Math.round(k * 100 / WH_KM) * 10).join('–') + '</i>km con carga llena</span>';
+    note = '<em>a ' + CAR.kmh + ' km/h constante · 3.000 kg · Cd 0,474 · área 2,385 m² · rodadura 0,012 · ' + Math.round(WH_KM) + ' Wh/km = ' + fmt1(1000 / WH_KM) + ' km por kWh · batería ' + PACK_USE.join('–') + ' kWh útiles (sin medir)</em>';
   } else {
     fillSet(LV_DRIVE, false); wheelW = Math.max(0, wheelW - dt * 3);
     lvl = LV_DRIVE; txt = '<span><i>1</i>tirón al MSD corta el alto voltaje</span>';
