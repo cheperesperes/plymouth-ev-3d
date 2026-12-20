@@ -54,8 +54,8 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}#sch .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}#sch .h span{flex:1}#sch .h button{width:26px;height:26px;font-size:12px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
 body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuBtn,body.tour #helpBtn,body.tour #hint,body.tour #sch{display:none!important}
 #tour{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:8;pointer-events:none;padding:0 14px;text-align:center;color:#fff}#tour[hidden]{display:none}
-#tour .pct{font:800 58px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 18px rgba(60,255,122,.7)}#tour .pct small{display:block;font-size:15px;font-weight:600;color:#d8ffe5;text-shadow:none;margin-top:4px}
-#tour .cap{background:rgba(8,13,18,.72);border-radius:14px;padding:12px 18px;max-width:640px}#tour .cap b{display:block;font-size:22px;margin-bottom:4px}#tour .cap span{font-size:17px;line-height:1.35}
+#tour .pct{font:800 84px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 18px rgba(60,255,122,.7)}#tour .pct small{display:flex;gap:22px;justify-content:center;font-size:11px;font-weight:500;color:#cfd8de;text-shadow:none;margin-top:8px}#tour .pct small i{font-style:normal;display:block;font-size:34px;font-weight:800;color:#fff}#tour .pct em{display:block;font:400 10px/1.3 system-ui,sans-serif;font-style:normal;color:#8f9ba5;text-shadow:none;margin-top:6px}
+#tour .cap{background:rgba(8,13,18,.55);border-radius:10px;padding:5px 12px;max-width:420px}#tour .cap b{font-size:13px;margin-right:6px}#tour .cap span{font-size:12px;line-height:1.3;color:#cfd8de}
 #tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
 #flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
@@ -956,10 +956,10 @@ const CAR = {m: 3000, cd: 0.474, a: 2.385, crr: 0.012, eta: 0.9, rho: 1.2, kmh: 
 const WH_KM = (CAR.crr * CAR.m * 9.81 + 0.5 * CAR.rho * CAR.cd * CAR.a * (CAR.kmh / 3.6) ** 2) / 3.6 / CAR.eta; // 167.2 Wh/km
 const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
-  {v: 'rear', m: 'carga', d: 10, h: '1 · Cargar', s: 'La energía entra por el enchufe, pasa por cada módulo y los llena parejo, como agua.'},
-  {v: 'front', m: 'manejo', d: 9, h: '2 · Manejar', s: 'La energía sale de los módulos (naranja), va al motor y mueve las ruedas.'},
-  {v: 'rear', m: 'regen', d: 6, h: '3 · Frenar', s: 'Al frenar, el motor se vuelve generador y devuelve un poco de energía.'},
-  {v: 'front', m: null, d: 4, h: 'Seguro', s: 'Alto voltaje sellado, con corte de servicio y fusible principal.'}
+  {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Enchufe → cada módulo, se llenan parejo'},
+  {v: 'front', m: 'manejo', d: 16, h: '2 · Manejar', s: 'Módulos → motor → ruedas'},
+  {v: 'rear', m: 'regen', d: 10, h: '3 · Frenar', s: 'El motor devuelve energía'},
+  {v: 'front', m: null, d: 5, h: 'Seguro', s: 'Alto voltaje sellado, corte de servicio y fusible'}
 ];
 const LV_DRIVE = 0.68, LV_REGEN = 0.70;
 let tourOn = false, tourT = 0, tourI = -1, tourDone = false;
@@ -967,7 +967,7 @@ const tourBox = document.getElementById('tour'), tourPct = document.getElementBy
 function tourScene(i) {
   const S = TOUR[i]; tourI = i;
   document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
-  camTo(S.v, 1.6);
+  camTo(S.v, 2.5);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
   flowShow(); tourPct.hidden = !S.m;
 }
@@ -997,21 +997,21 @@ function tourTick(t) {
     // each module starts at a different level and they even out as they fill (the BMS balances them)
     fillSet(F => F.l0 + (1 - F.l0) * ez, false);
     lvl = fills.reduce((q, F) => q + F.l0 + (1 - F.l0) * ez, 0) / fills.length;
-    txt = 'Cargando · batería de ' + PACK + ' kWh'; wheelW = 0;
+    txt = '<span><i>' + fmt1(PACK * lvl) + '</i>kWh en la batería</span><span><i>' + PACK + '</i>kWh total</span>'; wheelW = 0;
   } else if (m === 'manejo') {
     lvl = 1 - (1 - LV_DRIVE) * ez; fillSet(lvl, true);
     wheelW = Math.min(9, wheelW + dt * 4);
     const used = PACK * (1 - lvl);
-    txt = 'Usados: ' + fmt1(used) + ' kWh · ' + Math.round(used * 1000 / WH_KM) + ' km a ' + CAR.kmh + ' km/h' +
-      '<br><span style="font-weight:400;font-size:12px;color:#cfd8de">Cálculo: 3.000 kg, Cd 0,474, área 2,385 m², rodadura 0,012 → ' + fmt1(1000 / WH_KM) + ' km por kWh (' + Math.round(WH_KM) + ' Wh/km)</span>';
+    txt = '<span><i>' + fmt1(used) + '</i>kWh usados</span><span><i>' + Math.round(used * 1000 / WH_KM) + '</i>km a ' + CAR.kmh + ' km/h</span><span><i>' + fmt1(1000 / WH_KM) + '</i>km por kWh</span>';
   } else if (m === 'regen') {
     lvl = LV_DRIVE + (LV_REGEN - LV_DRIVE) * ez; fillSet(lvl, false);
     wheelW = Math.max(0, wheelW - dt * 2.2);
-    txt = 'Recuperados: +' + fmt1(PACK * (lvl - LV_DRIVE)) + ' kWh (ilustrativo)';
+    txt = '<span><i>+' + fmt1(PACK * (lvl - LV_DRIVE)) + '</i>kWh recuperados (ilustrativo)</span>';
   } else { fillSet(LV_REGEN, false); wheelW = 0; }
   wheelTick(dt);
   tourPct.style.color = m === 'manejo' ? '#ff8a1a' : '#3cff7a';
-  tourPct.innerHTML = Math.round(lvl * 100) + '%<small>' + txt + '</small>';
+  const note = m === 'manejo' ? '<em>3.000 kg · Cd 0,474 · área 2,385 m² · rodadura 0,012 · ' + Math.round(WH_KM) + ' Wh/km</em>' : '';
+  tourPct.innerHTML = Math.round(lvl * 100) + '%<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
 window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }}; // read-only, for checks
