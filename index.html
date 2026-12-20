@@ -56,6 +56,7 @@ body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuB
 #tour{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:8;pointer-events:none;padding:0 14px;text-align:center;color:#fff}#tour[hidden]{display:none}
 #tour .pct{font:800 84px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 18px rgba(60,255,122,.7)}#tour .pct small{display:flex;gap:22px;justify-content:center;font-size:11px;font-weight:500;color:#cfd8de;text-shadow:none;margin-top:8px}#tour .pct small i{font-style:normal;display:block;font-size:34px;font-weight:800;color:#fff}#tour .pct em{display:block;font:400 10px/1.3 system-ui,sans-serif;font-style:normal;color:#8f9ba5;text-shadow:none;margin-top:6px}
 #tour .cap{background:rgba(8,13,18,.55);border-radius:10px;padding:5px 12px;max-width:420px}#tour .cap b{font-size:13px;margin-right:6px}#tour .cap span{font-size:12px;line-height:1.3;color:#cfd8de}
+#tourX{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;pointer-events:auto;height:40px;padding:0 14px;font-size:14px}
 #tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
 #flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
@@ -161,7 +162,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
 <div id="mtip" hidden>Toca el primer punto</div>
 <div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
 <div id="sch" hidden><div class="h"><span id="schT"></span><button id="schX" aria-label="Cerrar el esquema">✕</button></div><svg id="schSvg" viewBox="-18 0 396 262" role="img" aria-label="Esquema del flujo de energía"></svg></div>
-<div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain">▶ Ver otra vez</button><button id="tourTech">Ver detalles técnicos</button></div><div class="tip" id="tourTip">Toca la pantalla para salir</div></div>
+<div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain">▶ Ver otra vez</button><button id="tourTech">Ver detalles técnicos</button></div><div class="tip" id="tourTip">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido">✕ Salir</button></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
   <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div>
@@ -967,7 +968,7 @@ const tourBox = document.getElementById('tour'), tourPct = document.getElementBy
 function tourScene(i) {
   const S = TOUR[i]; tourI = i;
   document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
-  camTo(S.v, 2.5);
+  if (!tourUserCam) camTo(S.v, 2.5);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
   flowShow(); tourPct.hidden = !S.m;
 }
@@ -978,7 +979,7 @@ function tourStart() {
   setRear(true); spin(false); fillBuild(); wheelSplit(); wheelAng = 0; wheelW = 0;
   document.body.classList.add('tour'); tourBox.hidden = false;
   document.getElementById('tourEnd').hidden = true; document.getElementById('tourTip').hidden = false;
-  tourOn = true; tourDone = false; tourT = nowT; tourScene(0);
+  tourOn = true; tourDone = false; tourUserCam = false; tourT = nowT; tourScene(0);
 }
 function tourStop() {
   tourOn = false; tourBox.hidden = true; document.body.classList.remove('tour');
@@ -1020,7 +1021,10 @@ document.getElementById('tourTech').addEventListener('click', e => {
   e.stopPropagation(); tourStop(); flowMode = 'carga'; schOn = true; flowSet(true);
   if (document.body.classList.contains('min')) document.getElementById('menuBtn').click();
 });
-document.getElementById('view').addEventListener('pointerdown', () => { if (tourOn && !tourDone) tourStop(); });
+// dragging rotates the car; the tour keeps running and stops moving the camera so the visitor keeps control
+let tourUserCam = false;
+document.getElementById('view').addEventListener('pointerdown', () => { if (tourOn) { camTw = null; tourUserCam = true; } });
+document.getElementById('tourX').addEventListener('click', e => { e.stopPropagation(); tourStop(); });
 let flowT0 = 0, nowT = 0, flowDur = 0;
 // a neon "comet" runs from start to finish; once the current has passed a point the line there clears
 function growSeq(list, t, dur) {
