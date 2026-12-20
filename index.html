@@ -991,6 +991,12 @@ const PACK = 62; // kWh, project pack (SOURCED in the project docs)
 // road load from the project data (Plymouth_1955_EV_project_data_3000kg.md 1.3): 3,000 kg, Cd 0.474 (CFD), A 2.385 m2, Crr 0.012, eta 0.90, 60 km/h steady
 const CAR = {m: 3000, cd: 0.474, a: 2.385, crr: 0.012, eta: 0.9, rho: 1.2, kmh: 60};
 const WH_KM = (CAR.crr * CAR.m * 9.81 + 0.5 * CAR.rho * CAR.cd * CAR.a * (CAR.kmh / 3.6) ** 2) / 3.6 / CAR.eta; // 167.2 Wh/km
+// real-world correction: the same formula gives a stock Leaf e+ SV/SL (1,729 kg + driver, Cd 0.28, area ~2.3 m2 estimate,
+// 59 kWh usable) about 474 km at 80 km/h, but its EPA range is 215 mi = 346 km (fueleconomy.gov / driveclean.ca.gov).
+// K = 346 / 474 = 0.73 covers stops, acceleration, mixed speeds, A/C and charging losses. Applied to this car at 80 km/h.
+const whAt = (m, cd, a, kmh) => (CAR.crr * m * 9.81 + 0.5 * CAR.rho * cd * a * (kmh / 3.6) ** 2) / 3.6 / CAR.eta;
+const LEAF_EPA_KM = 346, K_REAL = LEAF_EPA_KM / (59 * 1000 / whAt(1804, 0.28, 2.3, 80));
+const WH_REAL = whAt(CAR.m, CAR.cd, CAR.a, 80) / K_REAL; // ~290 Wh/km in real use
 const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
   {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo'},
@@ -1055,8 +1061,9 @@ function tourTick(t) {
     lvl = 1 - (1 - LV_DRIVE) * ez; fillSet(lvl, true);
     wheelW = Math.min(9, wheelW + dt * 4);
     const used = PACK * (1 - lvl);
-    txt = '<span><i>' + Math.round(used * 1000 / WH_KM) + '</i>km recorridos</span><span><i>≈' + PACK_USE.map(k => Math.round(k * 100 / WH_KM) * 10).join('–') + '</i>km con carga llena</span>';
-    note = '<em>a ' + CAR.kmh + ' km/h constante · 3.000 kg · Cd 0,474 · área 2,385 m² · rodadura 0,012 · ' + Math.round(WH_KM) + ' Wh/km = ' + fmt1(1000 / WH_KM) + ' km por kWh · batería ' + PACK_USE.join('–') + ' kWh útiles (sin medir)</em>';
+    const rng = W => PACK_USE.map(k => Math.round(k * 100 / W) * 10).join('–');
+    txt = '<span><i>' + Math.round(used * 1000 / WH_REAL) + '</i>km recorridos</span><span><i>≈' + rng(WH_REAL) + '</i>km en uso real</span>';
+    note = '<em>≈' + Math.round(WH_REAL) + ' Wh/km reales (factor ' + Math.round(K_REAL * 100) + ' %: Leaf e+ 346 km EPA vs 474 km con esta fórmula) · a ' + CAR.kmh + ' km/h constante ≈' + rng(WH_KM) + ' km · 3.000 kg · ' + PACK_USE.join('–') + ' kWh útiles (sin medir)</em>';
   } else {
     fillSet(LV_DRIVE, false); wheelW = Math.max(0, wheelW - dt * 3);
     lvl = LV_DRIVE; txt = '<span><i>1</i>tirón al MSD corta el alto voltaje</span>';
