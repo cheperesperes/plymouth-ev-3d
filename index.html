@@ -132,7 +132,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
     <li><i>✥</i><span><b>Mover:</b> toca ✥ y arrastra para subir, bajar o correr el carro. También con dos dedos.</span></li>
     <li><i>⌂</i><span><b>Volver:</b> toca ⌂ para ver el carro completo otra vez.</span></li>
     <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
-    <li><i>◑</i><span><b>Transparencia:</b> con <b>+</b> y <b>−</b> abajo a la izquierda vuelves todo el carro más transparente o más sólido. Luego toca una pieza (por ejemplo la batería o el acople) para verla sola y sólida; las demás quedan con la transparencia que elegiste.</span></li>
+    <li><i>◑</i><span><b>Transparencia:</b> con <b>+</b> y <b>−</b> abajo a la izquierda vuelves el carro más transparente o más sólido. Lo que se construye para el eléctrico (baterías, motor, inversor, PDM, acople, caja, cardán, eje y ruedas) siempre queda sólido. Luego toca una pieza (por ejemplo la batería o el acople) para verla sola y sólida; las demás quedan con la transparencia que elegiste.</span></li>
     <li><i>≡</i><span><b>Piezas:</b> toca una pieza en el carro (o búscala en ☰ Piezas) para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
     <li><i>✂</i><span><b>Ver por dentro de una pieza:</b> con la pieza elegida, mueve <b>✂ Cortar</b> para abrirla como en un corte de taller, y toca <b>🔍 De cerca</b> para acercarte al corte y girar alrededor con el dedo (el corte se queda fijo). ✕ vuelve al carro normal.</span></li>
     <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
@@ -359,6 +359,8 @@ sheet.addEventListener('click', e => {
   sheet.hidden = true; partsBtn.setAttribute('aria-expanded', false);
 });
 // global transparency: + / − change how see-through the whole car is; the picked part stays solid
+// what is actually built into the car stays solid; everything else follows + / −
+const SOLID = ['bateria_a', 'bateria_c', 'motor', 'inversor', 'pdm', 'acople', 'placa_l', 'tubo', 'placa_t', 'soportes', 'caja', 'cardan', 'eje', 'ruedas'];
 const OP_STEPS = [1, 0.75, 0.5, 0.3, 0.15, 0.06];
 let opI = 0; try { opI = Math.min(OP_STEPS.length - 1, Math.max(0, +localStorage.getItem('ply55op') || 0)); } catch (e) {}
 const gOp = () => OP_STEPS[opI];
@@ -370,7 +372,7 @@ function matOp(m, op) {
 }
 function applyOp() {
   const op = gOp();
-  Object.values(byPart).forEach(arr => arr.forEach(o => matOp(o.userData.orig, op)));
+  Object.values(byPart).forEach(arr => arr.forEach(o => matOp(o.userData.orig, SOLID.includes(o.userData.part) ? 1 : op)));
   if (cur >= 0) Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
     if (k !== list[cur][0]) o.material = op < 1 ? o.userData.orig : ghost;
   }));
@@ -665,7 +667,10 @@ function onModel(g) {
     const grp = (o.userData && o.userData.group) || (o.parent && o.parent.userData && o.parent.userData.group) || 'Chassis';
     (groups[grp] = groups[grp] || []).push(o);
     const part = (o.userData && o.userData.part) || (o.parent && o.parent.userData && o.parent.userData.part) || grp.toLowerCase();
-    (byPart[part] = byPart[part] || []).push(o); o.userData.part = part; o.userData.grp = grp; o.userData.orig = o.material;
+    (byPart[part] = byPart[part] || []).push(o); o.userData.part = part; o.userData.grp = grp;
+    // own copy, so shared materials elsewhere can still fade; drawn after the see-through parts so they never wash it out
+    if (SOLID.includes(part)) { o.material = o.material.clone(); o.material.transparent = true; o.material.depthWrite = true; o.renderOrder = 4; }
+    o.userData.orig = o.material;
     const m = o.material;
     m.side = THREE.DoubleSide;
     m.envMapIntensity = 1.4;
