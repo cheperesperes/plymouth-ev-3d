@@ -814,7 +814,15 @@ function fTube(pts, color, r, op) {
 const FLOW_V = 1.4, FLOW_HOLD = 1.2;
 function flowBuild() {
   flowG = new THREE.Group(); carRoot.add(flowG);
-  const ac = FLOW_MM.ac.map(toV), loop = FLOW_MM.loop.map(toV), lv = [FLOW_MM.lv1.map(toV), FLOW_MM.lv2.map(toV)];
+  const ac = FLOW_MM.ac.map(toV), lv0 = FLOW_MM.loop, lv = [FLOW_MM.lv1.map(toV), FLOW_MM.lv2.map(toV)];
+  mods = modList();
+  // inside each box the current runs module by module: T4 -> modules of C -> S9, and S5 -> modules of A -> T7
+  const loop = [];
+  const via = (a, b, box) => { let cur = toV(a), rest = mods.filter(m => m.box === box).map(m => m.c); const out = [];
+    while (rest.length) { rest.sort((p, q) => p.distanceTo(cur) - q.distanceTo(cur)); cur = rest.shift(); out.push(cur.clone()); } return out; };
+  lv0.forEach((p, i) => { loop.push(toV(p)); const q = lv0[i + 1]; if (!q) return;
+    if (p[0] === 3651 && p[1] === -198) loop.push(...via(p, q, 'c'));
+    if (p[0] === 12 && p[1] === 170) loop.push(...via(p, q, 'a')); });
   const inv = fCenter('inversor'), mot = fCenter('motor');
   const ph = [loop[0]].concat(inv ? [inv] : [], mot ? [mot] : []);
   flowSets.carga = [fTube(ac, 0xffd23a, 0.034), fTube(loop, 0x3cff7a, 0.034)];
@@ -882,12 +890,78 @@ function camTick(t) {
   cam.position.lerpVectors(camTw.p0, camTw.p1, f); ctl.target.lerpVectors(camTw.t0, camTw.t1, f);
   if (f >= 1) camTw = null;
 }
+// battery modules fill like water (green while charging, orange while in use)
+let mods = null;
+function modList() {
+  if (mods) return mods;
+  const out = [];
+  ['bateria_c', 'bateria_a'].forEach(k => (byPart[k] || []).forEach(o => {
+    const nm = (o.name || '') + ' ' + ((o.parent && o.parent.name) || '');
+    if (!/malla.STL/i.test(nm)) return;
+    const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    out.push({o, bb, c, sz, box: k === 'bateria_c' ? 'c' : 'a'});
+  }));
+  return out;
+}
+const FILL_G = new THREE.MeshBasicMaterial({color: 0x3cff7a, transparent: true, opacity: 0.55, depthTest: false, toneMapped: false});
+const FILL_O = new THREE.MeshBasicMaterial({color: 0xff8a1a, transparent: true, opacity: 0.55, depthTest: false, toneMapped: false});
+let fills = null;
+function fillBuild() {
+  if (fills) return; fills = [];
+  modList().forEach((m, i) => {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), FILL_G);
+    f.position.set(m.c.x, m.bb.min.y, m.c.z); f.scale.set(m.sz.x * 1.04, 0.001, m.sz.z * 1.04); f.renderOrder = 18; f.visible = false;
+    carRoot.add(f); fills.push({f, h: m.sz.y * 1.02, l0: 0.14 + 0.16 * ((i * 7) % 11) / 10});
+  });
+}
+function fillSet(lv, orange) {
+  fills.forEach((F, i) => { const v = typeof lv === 'function' ? lv(F, i) : lv;
+    F.f.visible = v > 0.002; F.f.scale.y = Math.max(0.001, F.h * v); F.f.material = orange ? FILL_O : FILL_G; });
+}
+// the 4 wheels come as one mesh: split them so each one turns on its own axle
+let wheels = null, wheelAng = 0, wheelW = 0;
+function wheelSplit() {
+  if (wheels) return; wheels = [];
+  (byPart.ruedas || []).forEach(o => {
+    o.updateMatrixWorld(true);
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = g.attributes.position, mw = o.matrixWorld;
+    const wb = new THREE.Box3().setFromObject(o), wc = wb.getCenter(new THREE.Vector3());
+    const names = Object.keys(g.attributes), bins = {}, v = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let t = 0; t < P.count; t += 3) {
+      c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(P, t + k));
+      c.multiplyScalar(1 / 3).applyMatrix4(mw);
+      const key = (c.x < wc.x ? 'f' : 'r') + (c.z < wc.z ? 'l' : 'd');
+      const b = bins[key] = bins[key] || {}; names.forEach(n => { const A = g.attributes[n], s = A.itemSize, arr = b[n] = b[n] || [];
+        for (let k = 0; k < 3; k++) for (let j = 0; j < s; j++) arr.push(A.array[(t + k) * s + j]); });
+    }
+    const inv = new THREE.Matrix4().copy(mw).invert(), ax = new THREE.Vector3(0, 0, 1).transformDirection(inv);
+    Object.values(bins).forEach(b => {
+      const ng = new THREE.BufferGeometry();
+      names.forEach(n => ng.setAttribute(n, new THREE.BufferAttribute(new g.attributes[n].array.constructor(b[n]), g.attributes[n].itemSize, g.attributes[n].normalized)));
+      ng.computeBoundingBox(); const piv = ng.boundingBox.getCenter(new THREE.Vector3());
+      ng.translate(-piv.x, -piv.y, -piv.z);
+      const m = new THREE.Mesh(ng, o.material); m.position.copy(piv); m.renderOrder = o.renderOrder; m.userData.part = 'ruedas';
+      o.add(m); wheels.push({m, ax});
+    });
+    o.geometry = new THREE.BufferGeometry();
+  });
+}
+function wheelTick(dt) {
+  if (!wheels) return; wheelAng += wheelW * dt;
+  wheels.forEach(W => W.m.quaternion.setFromAxisAngle(W.ax, wheelAng));
+}
+const PACK = 62; // kWh, project pack (SOURCED in the project docs)
+// road load from the project data (Plymouth_1955_EV_project_data_3000kg.md 1.3): 3,000 kg, Cd 0.474 (CFD), A 2.385 m2, Crr 0.012, eta 0.90, 60 km/h steady
+const CAR = {m: 3000, cd: 0.474, a: 2.385, crr: 0.012, eta: 0.9, rho: 1.2, kmh: 60};
+const WH_KM = (CAR.crr * CAR.m * 9.81 + 0.5 * CAR.rho * CAR.cd * CAR.a * (CAR.kmh / 3.6) ** 2) / 3.6 / CAR.eta; // 167.2 Wh/km
+const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
-  {v: 'rear', m: 'carga', d: 7, h: '1 · Cargar', s: 'Enchufas en la tapa de gasolina y la energía llena la batería.', pct: true},
-  {v: 'bay', m: 'manejo', d: 6, h: '2 · Manejar', s: 'Las baterías mandan la energía al motor Nissan Leaf.'},
-  {v: 'front', m: 'regen', d: 6, h: '3 · Frenar', s: 'Al frenar, el motor se vuelve generador y recarga la batería.'},
-  {v: 'rear', m: null, d: 4, h: 'Seguro', s: 'Alto voltaje sellado, con corte de servicio y fusible principal.'}
+  {v: 'rear', m: 'carga', d: 10, h: '1 · Cargar', s: 'La energía entra por el enchufe, pasa por cada módulo y los llena parejo, como agua.'},
+  {v: 'front', m: 'manejo', d: 9, h: '2 · Manejar', s: 'La energía sale de los módulos (naranja), va al motor y mueve las ruedas.'},
+  {v: 'rear', m: 'regen', d: 6, h: '3 · Frenar', s: 'Al frenar, el motor se vuelve generador y devuelve un poco de energía.'},
+  {v: 'front', m: null, d: 4, h: 'Seguro', s: 'Alto voltaje sellado, con corte de servicio y fusible principal.'}
 ];
+const LV_DRIVE = 0.68, LV_REGEN = 0.70;
 let tourOn = false, tourT = 0, tourI = -1, tourDone = false;
 const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
 function tourScene(i) {
@@ -895,20 +969,20 @@ function tourScene(i) {
   document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
   camTo(S.v, 1.6);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
-  flowShow(); tourPct.hidden = !S.pct;
+  flowShow(); tourPct.hidden = !S.m;
 }
 function tourStart() {
   if (!carRoot) return;
   if (asmOn) document.getElementById('asmExit').click();
   if (!flowG) flowBuild();
-  setRear(true); spin(false);
+  setRear(true); spin(false); fillBuild(); wheelSplit(); wheelAng = 0; wheelW = 0;
   document.body.classList.add('tour'); tourBox.hidden = false;
   document.getElementById('tourEnd').hidden = true; document.getElementById('tourTip').hidden = false;
   tourOn = true; tourDone = false; tourT = nowT; tourScene(0);
 }
 function tourStop() {
   tourOn = false; tourBox.hidden = true; document.body.classList.remove('tour');
-  flowDur = 0; flowSet(false);
+  flowDur = 0; flowSet(false); if (fills) fillSet(0); wheelW = 0;
 }
 function tourTick(t) {
   if (!tourOn || tourDone) return;
@@ -916,9 +990,31 @@ function tourTick(t) {
   while (i < TOUR.length && e >= TOUR[i].d) { e -= TOUR[i].d; i++; }
   if (i >= TOUR.length) { tourDone = true; document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true; return; }
   if (i !== tourI) tourScene(i);
-  if (TOUR[i].pct) tourPct.innerHTML = Math.round(20 + 80 * Math.min(1, e / (TOUR[i].d - FLOW_HOLD))) + '%<small>Batería de 62 kWh</small>';
+  const f = Math.min(1, e / (TOUR[i].d - FLOW_HOLD)), ez = f * f * (3 - 2 * f), m = TOUR[i].m;
+  const dt = Math.min(0.1, (t - (tourTick.p || t)) / 1000); tourTick.p = t;
+  let lvl = LV_REGEN, txt = '';
+  if (m === 'carga') {
+    // each module starts at a different level and they even out as they fill (the BMS balances them)
+    fillSet(F => F.l0 + (1 - F.l0) * ez, false);
+    lvl = fills.reduce((q, F) => q + F.l0 + (1 - F.l0) * ez, 0) / fills.length;
+    txt = 'Cargando · batería de ' + PACK + ' kWh'; wheelW = 0;
+  } else if (m === 'manejo') {
+    lvl = 1 - (1 - LV_DRIVE) * ez; fillSet(lvl, true);
+    wheelW = Math.min(9, wheelW + dt * 4);
+    const used = PACK * (1 - lvl);
+    txt = 'Usados: ' + fmt1(used) + ' kWh · ' + Math.round(used * 1000 / WH_KM) + ' km a ' + CAR.kmh + ' km/h' +
+      '<br><span style="font-weight:400;font-size:12px;color:#cfd8de">Cálculo: 3.000 kg, Cd 0,474, área 2,385 m², rodadura 0,012 → ' + fmt1(1000 / WH_KM) + ' km por kWh (' + Math.round(WH_KM) + ' Wh/km)</span>';
+  } else if (m === 'regen') {
+    lvl = LV_DRIVE + (LV_REGEN - LV_DRIVE) * ez; fillSet(lvl, false);
+    wheelW = Math.max(0, wheelW - dt * 2.2);
+    txt = 'Recuperados: +' + fmt1(PACK * (lvl - LV_DRIVE)) + ' kWh (ilustrativo)';
+  } else { fillSet(LV_REGEN, false); wheelW = 0; }
+  wheelTick(dt);
+  tourPct.style.color = m === 'manejo' ? '#ff8a1a' : '#3cff7a';
+  tourPct.innerHTML = Math.round(lvl * 100) + '%<small>' + txt + '</small>';
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
+window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }}; // read-only, for checks
 document.getElementById('tourAgain').addEventListener('click', e => { e.stopPropagation(); tourStart(); });
 document.getElementById('tourTech').addEventListener('click', e => {
   e.stopPropagation(); tourStop(); flowMode = 'carga'; schOn = true; flowSet(true);
