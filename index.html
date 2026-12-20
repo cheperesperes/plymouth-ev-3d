@@ -51,8 +51,8 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #now button{width:44px;padding:0;justify-content:center;font-size:18px}
 #partsBtn[aria-expanded=true]{background:var(--sky);border-color:var(--sky);color:#fff}
 #asm{display:grid;gap:6px}
-#sch{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:min(94vw,480px);background:rgba(10,16,22,.9);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px 12px 6px;z-index:6;color:#fff}#sch[hidden]{display:none}#sch .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}#sch .h span{flex:1}#sch .h button{width:36px;height:36px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
-#flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{margin:0;font-size:14px;line-height:1.35}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
+#sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}#sch .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}#sch .h span{flex:1}#sch .h button{width:26px;height:26px;font-size:12px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
+#flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
 #asm .top{display:flex;align-items:center;gap:8px}
 #asm b{flex:1;font-size:15px;line-height:1.25}
@@ -162,7 +162,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
     <input id="asmRange" type="range" min="0" max="9" step="0.01" value="0" aria-label="Avance del ensamblaje"></div>
   <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
   <div id="cutRow" hidden><span>✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor">🔍 De cerca</button></div>
-  <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false">🚗 Manejando</button><button id="schBtn" aria-pressed="true">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
+  <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false">🚗 Manejando</button><button id="schBtn" aria-pressed="false">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
   <div class="row" id="views">
     <span class="lbl">Vista</span>
     <button id="partsBtn" aria-expanded="false">☰ Piezas</button>
@@ -836,7 +836,7 @@ const SCH = {
   carga: {t: '🔌 Cargando', c: '#3cff7a', n: [[180, 30, 'Enchufe J1772', 'tapa de gasolina'], [180, 104, 'PDM: cargador', 'AC → DC'], [320, 104, 'J/B (+)', 'contactor y fusible'], [320, 226, 'Caja C', '11 módulos'], [180, 226, 'MSD', 'corte de servicio'], [40, 226, 'Caja A', '5 módulos'], [40, 104, 'J/B (−)', 'regresa'], [180, 104]]},
   manejo: {t: '🚗 Manejando', c: '#ff8a1a', n: [[320, 226, 'Caja C', '11 módulos'], [320, 104, 'J/B (+)', 'fusible y contactor'], [180, 104, 'Inversor', 'DC → AC 3 fases'], [180, 30, 'Motor Leaf', 'mueve el carro'], [180, 104], [40, 104, 'J/B (−)', ''], [40, 226, 'Caja A', '5 módulos'], [180, 226, 'MSD', 'corte de servicio'], [320, 226]]}
 };
-let schOn = true, schLen = 0;
+let schOn = false, schLen = 0;
 const schBox = document.getElementById('sch'), schSvg = document.getElementById('schSvg'), schBtn = document.getElementById('schBtn');
 function schDraw() {
   schBox.hidden = !(flowOn && schOn); schBtn.setAttribute('aria-pressed', schOn);
