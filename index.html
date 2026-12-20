@@ -862,8 +862,10 @@ function schDraw() {
 function schTick(t) {
   if (schBox.hidden) return;
   const run = document.getElementById('schRun'); if (!run) return;
-  const dur = 4.5, hold = 1.0, tt = (t / 1000) % (dur + hold);
-  run.style.strokeDashoffset = schLen * (1 - Math.min(1, tt / dur));
+  // a short neon segment travels the loop; behind it the line clears
+  const seg = schLen * 0.16, dur = 4.5, hold = 0.6, tt = (t / 1000) % (dur + hold);
+  const head = (schLen + seg) * Math.min(1, tt / dur);
+  run.style.strokeDasharray = seg + ' ' + (schLen + seg); run.style.strokeDashoffset = seg - head;
 }
 schBtn.addEventListener('click', () => { schOn = !schOn; schDraw(); });
 document.getElementById('schX').addEventListener('click', () => { schOn = false; schDraw(); });
@@ -924,13 +926,16 @@ document.getElementById('tourTech').addEventListener('click', e => {
 });
 document.getElementById('view').addEventListener('pointerdown', () => { if (tourOn && !tourDone) tourStop(); });
 let flowT0 = 0, nowT = 0, flowDur = 0;
+// a neon "comet" runs from start to finish; once the current has passed a point the line there clears
 function growSeq(list, t, dur) {
-  const sum = list.reduce((q, S) => q + S.len, 0), v = dur ? sum / dur : FLOW_V;
-  const tot = sum / v + FLOW_HOLD;
-  let tt = (t / 1000) % tot;
+  const sum = list.reduce((q, S) => q + S.len, 0), tail = Math.max(0.6, sum * 0.07);
+  const v = dur ? (sum + tail) / dur : FLOW_V, tot = (sum + tail) / v + FLOW_HOLD;
+  const head = Math.min(sum + tail, ((t / 1000) % tot) * v);
+  let off = 0;
   list.forEach(S => {
-    const d = S.len / v, f = Math.max(0, Math.min(1, tt / d)); tt -= d;
-    S.m.geometry.setDrawRange(0, Math.floor(f * S.seg) * S.rad * 6); S.m.visible = f > 0;
+    const a = Math.max(0, Math.min(1, (head - tail - off) / S.len)), b = Math.max(0, Math.min(1, (head - off) / S.len));
+    const i0 = Math.floor(a * S.seg) * S.rad * 6, i1 = Math.ceil(b * S.seg) * S.rad * 6;
+    S.m.geometry.setDrawRange(i0, i1 - i0); S.m.visible = i1 > i0; off += S.len;
   });
 }
 function flowTick(t) {
