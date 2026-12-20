@@ -385,7 +385,7 @@ function stepOp(d) { opI = Math.min(OP_STEPS.length - 1, Math.max(0, opI + d)); 
 opUp.addEventListener('click', () => stepOp(1));
 opDn.addEventListener('click', () => stepOp(-1));
 function solidOf(o) {
-  if (!o.userData.solid) { const m = o.userData.orig.clone(); const u = o.userData.orig.userData; m.opacity = u.op0 === undefined ? o.userData.orig.opacity : u.op0; m.transparent = true; m.depthWrite = true; m.userData = {}; o.userData.solid = m; o.userData.ro0 = o.renderOrder; }
+  if (!o.userData.solid) { const m = o.userData.orig.clone(); const u = o.userData.orig.userData; m.opacity = u.op0 === undefined ? o.userData.orig.opacity : u.op0; m.transparent = true; m.depthWrite = m.opacity > 0.99; m.userData = {}; o.userData.solid = m; o.userData.ro0 = o.renderOrder; o.userData.roSel = m.opacity > 0.99 ? 5 : 6; }
   return o.userData.solid;
 }
 function layerOn(k) { const b = lay.querySelector(`[data-l="${k}"]`); return !b || b.getAttribute('aria-pressed') === 'true'; }
@@ -427,7 +427,7 @@ function focus(i) {
   Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
     o.material = k === key ? solidOf(o) : (gOp() < 1 ? o.userData.orig : ghost);
     // drawn last so the see-through parts in front do not wash it out
-    if (o.userData.ro0 !== undefined) o.renderOrder = k === key ? 5 : o.userData.ro0;
+    if (o.userData.ro0 !== undefined) o.renderOrder = k === key ? (o.userData.roSel || 5) : o.userData.ro0;
     o.visible = k === key ? true : layerOn(o.userData.grp);
   }));
   const bb = new THREE.Box3(); byPart[key].forEach(o => bb.expandByObject(o));
