@@ -560,7 +560,7 @@ function pick(e) {
 }
 renderer.domElement.addEventListener('pointerdown', e => { mDown = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (mOn || asmOn || insideOn || !mDown || Math.hypot(e.clientX - mDown[0], e.clientY - mDown[1]) > 6) return;
+  if (mOn || asmOn || insideOn || tourOn || !mDown || Math.hypot(e.clientX - mDown[0], e.clientY - mDown[1]) > 6) return;
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1}, cam);
   const objs = []; scene.traverse(o => { if (o.isMesh && o.visible && o.userData.part && o.material !== ghost && o.userData.grp !== 'Glass') objs.push(o); });
@@ -826,12 +826,48 @@ function flowBuild() {
     if (p[0] === 12 && p[1] === 170) loop.push(...via(p, q, 'a')); });
   const inv = fCenter('inversor'), mot = fCenter('motor');
   const ph = [loop[0]].concat(inv ? [inv] : [], mot ? [mot] : []);
-  flowSets.carga = [fTube(ac, 0xffd23a, 0.034), fTube(loop, 0x3cff7a, 0.034)];
+  const cab = stationBuild(), cabT = fTube(cab, 0xffd23a, 0.034); cabT.w = 5;
+  flowSets.carga = [cabT, fTube(ac, 0xffd23a, 0.034), fTube(loop, 0x3cff7a, 0.034)];
   flowSets.manejo = [fTube(loop.slice().reverse(), 0xff8a1a, 0.034)].concat(ph.length > 1 ? [fTube(ph, 0xff3b3b, 0.03)] : []);
   flowSets.regen = (ph.length > 1 ? [fTube(ph.slice().reverse(), 0x3cff7a, 0.03)] : []).concat([fTube(loop, 0x3cff7a, 0.034)]);
   flowSets.lv = lv.map(p => fTube(p, 0x4aa3ff, 0.012, 0.8));
 }
+// charging station: a generic Level 2 pedestal beside the right rear fender (illustrative size, not a specific product)
+let station = null, stPlug = null, stStow = null, stLed = null;
+const ST = {x: 4350, y: 1850};
+function stationBuild() {
+  const bb = new THREE.Box3().setFromObject(carRoot), lo = carRoot.worldToLocal(bb.min.clone());
+  const g0 = lo.y * 1000, inl = FLOW_MM.ac[0];
+  station = new THREE.Group(); carRoot.add(station);
+  const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.5, metalness: 0.2});
+  const box = (w, d, h, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w / 1000, h / 1000, d / 1000), m); o.position.copy(toV([x, y, z])); station.add(o); return o; };
+  box(320, 320, 20, ST.x, ST.y, g0 + 10, mat(0x2b3036));            // base plate
+  box(130, 130, 1000, ST.x, ST.y, g0 + 520, mat(0xe8ecef));          // post
+  box(300, 160, 420, ST.x, ST.y - 20, g0 + 1180, mat(0x1d2227));     // charger head
+  stLed = box(200, 6, 24, ST.x, ST.y - 102, g0 + 1330, new THREE.MeshBasicMaterial({color: 0x3cff7a, toneMapped: false}));
+  box(70, 60, 130, ST.x, ST.y - 128, g0 + 1020, mat(0x2b3036));      // holster
+  const cm = new THREE.MeshStandardMaterial({color: 0x111316, roughness: 0.7});
+  const tube = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map(toV)); const o = new THREE.Mesh(new THREE.TubeGeometry(c, 80, r, 8, false), cm); station.add(o); return {o, c}; };
+  const hand = (x, y, z, ry) => { const h = box(60, 160, 60, x, y, z, cm); h.rotation.x = ry; return h; };
+  // plugged in: from under the head, down to the floor, over to the fuel door, into the inlet
+  const P = [[ST.x, ST.y - 60, g0 + 960], [ST.x - 60, ST.y - 300, g0 + 300], [ST.x - 200, ST.y - 650, g0 + 40], [inl[0] + 120, inl[1] + 380, g0 + 60], [inl[0] + 20, inl[1] + 230, inl[2] - 60], [inl[0], inl[1] + 90, inl[2]], [inl[0], inl[1], inl[2]]];
+  const t1 = tube(P, 0.013); stPlug = new THREE.Group(); stPlug.add(t1.o); const h1 = hand(inl[0], inl[1] + 95, inl[2], 0); h1.rotation.x = Math.PI / 2; stPlug.add(h1); station.add(stPlug);
+  // unplugged: the cable hangs in a loop and the handle sits in the holster
+  const t2 = tube([[ST.x, ST.y - 60, g0 + 960], [ST.x + 40, ST.y - 200, g0 + 450], [ST.x, ST.y - 230, g0 + 260], [ST.x - 40, ST.y - 190, g0 + 500], [ST.x, ST.y - 140, g0 + 940]], 0.013);
+  stStow = new THREE.Group(); stStow.add(t2.o); stStow.add(hand(ST.x, ST.y - 128, g0 + 1020, 0)); station.add(stStow);
+  station.visible = false;
+  return t1.c.getSpacedPoints(60);
+}
+function stationShow() {
+  if (!station) return;
+  // the station shows only while charging; when the car drives it is left behind
+  const plugged = flowOn && (flowMode === 'carga');
+  station.visible = plugged;
+  stPlug.visible = plugged; stStow.visible = !plugged;
+  stLed.material.color.set(plugged ? 0x3cff7a : 0x4aa3ff);
+}
 function flowShow() {
+  stationShow();
   ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = flowOn && k === flowMode; if (k !== flowMode || !flowOn) S.m.visible = false; }));
   flowSets.lv.forEach(S => { S.ghost.visible = flowOn; if (!flowOn) S.m.visible = false; });
   schDraw();
@@ -957,12 +993,22 @@ const CAR = {m: 3000, cd: 0.474, a: 2.385, crr: 0.012, eta: 0.9, rho: 1.2, kmh: 
 const WH_KM = (CAR.crr * CAR.m * 9.81 + 0.5 * CAR.rho * CAR.cd * CAR.a * (CAR.kmh / 3.6) ** 2) / 3.6 / CAR.eta; // 167.2 Wh/km
 const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
-  {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Enchufe → cada módulo, se llenan parejo'},
+  {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo'},
   {v: 'front', m: 'manejo', d: 16, h: '2 · Manejar', s: 'Módulos → motor → ruedas'},
-  {v: 'rear', m: 'regen', d: 10, h: '3 · Frenar', s: 'El motor devuelve energía'},
-  {v: 'front', m: null, d: 5, h: 'Seguro', s: 'Alto voltaje sellado, corte de servicio y fusible'}
+  {v: 'rear', m: null, d: 10, h: '3 · Seguro', s: 'Corte de servicio (MSD), fusible principal y contactores', safe: true}
 ];
-const LV_DRIVE = 0.68, LV_REGEN = 0.70;
+const LV_DRIVE = 0.68;
+// Leaf e+ onboard charger caps AC charging at 6.6 kW: 0-100 % takes about 10 h 45 min (ev-database.org, car 1144)
+const CHG_KW = 6.6, CHG_FULL_H = 10.75;
+const hm = h => { const t = Math.round(h * 60); return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0'); };
+// safety scene: the J-B / MSD / main fuse block glows; one mesh in the site model, so it lights as one
+let safeGlow = [];
+function safeOn(on) {
+  if (on && !safeGlow.length) carRoot.traverse(o => { if (o.isMesh && /MSD.y.fusible/i.test(o.name)) {
+    const g = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({color: 0x4aa3ff, transparent: true, opacity: 0.6, depthTest: false, toneMapped: false}));
+    g.renderOrder = 21; o.add(g); safeGlow.push(g); } });
+  safeGlow.forEach(g => g.visible = on);
+}
 let tourOn = false, tourT = 0, tourI = -1, tourDone = false;
 const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
 function tourScene(i) {
@@ -970,7 +1016,7 @@ function tourScene(i) {
   document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
   if (!tourUserCam) camTo(S.v, 2.5);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
-  flowShow(); tourPct.hidden = !S.m;
+  flowShow(); tourPct.hidden = !S.m && !S.safe; safeOn(!!S.safe);
 }
 function tourStart() {
   if (!carRoot) return;
@@ -983,6 +1029,8 @@ function tourStart() {
 }
 function tourStop() {
   tourOn = false; tourBox.hidden = true; document.body.classList.remove('tour');
+  if (station) station.visible = false;
+  safeOn(false);
   flowDur = 0; flowSet(false); if (fills) fillSet(0); wheelW = 0;
 }
 function tourTick(t) {
@@ -993,26 +1041,28 @@ function tourTick(t) {
   if (i !== tourI) tourScene(i);
   const f = Math.min(1, e / (TOUR[i].d - FLOW_HOLD)), ez = f * f * (3 - 2 * f), m = TOUR[i].m;
   const dt = Math.min(0.1, (t - (tourTick.p || t)) / 1000); tourTick.p = t;
-  let lvl = LV_REGEN, txt = '';
+  let lvl = LV_DRIVE, txt = '', note = '';
   if (m === 'carga') {
     // each module starts at a different level and they even out as they fill (the BMS balances them)
     fillSet(F => F.l0 + (1 - F.l0) * ez, false);
     lvl = fills.reduce((q, F) => q + F.l0 + (1 - F.l0) * ez, 0) / fills.length;
-    txt = '<span><i>' + fmt1(PACK * lvl) + '</i>kWh en la batería</span><span><i>' + PACK + '</i>kWh total</span>'; wheelW = 0;
+    const lvl0 = fills.reduce((q, F) => q + F.l0, 0) / fills.length;
+    txt = '<span><i>' + fmt1(PACK * lvl) + '</i>kWh en la batería</span><span><i>' + hm((lvl - lvl0) * CHG_FULL_H) + '</i>enchufado</span>'; wheelW = 0;
+    note = '<em>cargador del Leaf ' + fmt1(CHG_KW) + ' kW · de 0 a 100 % ≈ ' + hm(CHG_FULL_H) + '</em>';
   } else if (m === 'manejo') {
     lvl = 1 - (1 - LV_DRIVE) * ez; fillSet(lvl, true);
     wheelW = Math.min(9, wheelW + dt * 4);
     const used = PACK * (1 - lvl);
-    txt = '<span><i>' + fmt1(used) + '</i>kWh usados</span><span><i>' + Math.round(used * 1000 / WH_KM) + '</i>km a ' + CAR.kmh + ' km/h</span><span><i>' + fmt1(1000 / WH_KM) + '</i>km por kWh</span>';
-  } else if (m === 'regen') {
-    lvl = LV_DRIVE + (LV_REGEN - LV_DRIVE) * ez; fillSet(lvl, false);
-    wheelW = Math.max(0, wheelW - dt * 2.2);
-    txt = '<span><i>+' + fmt1(PACK * (lvl - LV_DRIVE)) + '</i>kWh recuperados (ilustrativo)</span>';
-  } else { fillSet(LV_REGEN, false); wheelW = 0; }
+    txt = '<span><i>' + Math.round(used * 1000 / WH_KM) + '</i>km recorridos</span><span><i>≈' + Math.round(PACK * 1000 / WH_KM) + '</i>km con carga llena</span>';
+    note = '<em>a ' + CAR.kmh + ' km/h constante · 3.000 kg · Cd 0,474 · área 2,385 m² · rodadura 0,012 · ' + Math.round(WH_KM) + ' Wh/km = ' + fmt1(1000 / WH_KM) + ' km por kWh · batería ' + PACK + ' kWh nominal</em>';
+  } else {
+    fillSet(LV_DRIVE, false); wheelW = Math.max(0, wheelW - dt * 3);
+    lvl = LV_DRIVE; txt = '<span><i>1</i>tirón al MSD corta el alto voltaje</span>';
+    safeGlow.forEach(g => { g.material.opacity = 0.55 + 0.45 * Math.sin(t / 160); g.scale.setScalar(1.12); });
+  }
   wheelTick(dt);
-  tourPct.style.color = m === 'manejo' ? '#ff8a1a' : '#3cff7a';
-  const note = m === 'manejo' ? '<em>3.000 kg · Cd 0,474 · área 2,385 m² · rodadura 0,012 · ' + Math.round(WH_KM) + ' Wh/km</em>' : '';
-  tourPct.innerHTML = Math.round(lvl * 100) + '%<small>' + txt + '</small>' + note;
+  tourPct.style.color = m === 'manejo' ? '#ff8a1a' : m ? '#3cff7a' : '#4aa3ff';
+  tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : 'MSD') + '<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
 window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }}; // read-only, for checks
@@ -1028,14 +1078,15 @@ document.getElementById('tourX').addEventListener('click', e => { e.stopPropagat
 let flowT0 = 0, nowT = 0, flowDur = 0;
 // a neon "comet" runs from start to finish; once the current has passed a point the line there clears
 function growSeq(list, t, dur) {
-  const sum = list.reduce((q, S) => q + S.len, 0), tail = Math.max(0.25, sum * 0.025);
+  // S.w slows the comet on one stretch (the charger cable) so it can be followed
+  const L = S => S.len * (S.w || 1), sum = list.reduce((q, S) => q + L(S), 0), tail = Math.max(0.25, sum * 0.025);
   const v = dur ? (sum + tail) / dur : FLOW_V, tot = (sum + tail) / v + FLOW_HOLD;
   const head = Math.min(sum + tail, ((t / 1000) % tot) * v);
   let off = 0;
   list.forEach(S => {
-    const a = Math.max(0, Math.min(1, (head - tail - off) / S.len)), b = Math.max(0, Math.min(1, (head - off) / S.len));
+    const a = Math.max(0, Math.min(1, (head - tail - off) / L(S))), b = Math.max(0, Math.min(1, (head - off) / L(S)));
     const i0 = Math.floor(a * S.seg) * S.rad * 6, i1 = Math.ceil(b * S.seg) * S.rad * 6;
-    S.m.geometry.setDrawRange(i0, i1 - i0); S.m.visible = i1 > i0; off += S.len;
+    S.m.geometry.setDrawRange(i0, i1 - i0); S.m.visible = i1 > i0; off += L(S);
   });
 }
 function flowTick(t) {
