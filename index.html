@@ -101,6 +101,13 @@ body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff
 #mpanel .mpa #mpClear{flex:0 0 44px}
 body.measuring #zoom{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
 body.measuring #bar{display:none}
+#opac{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 18px);display:grid;gap:6px;justify-items:center;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px;padding:6px;transition:opacity .25s}
+body:not(.min) #opac,body.keep #opac{bottom:calc(env(safe-area-inset-bottom) + var(--barh, 150px) + 22px)}
+body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
+#opac button{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;font-size:24px;border-radius:22px}
+#opac button:disabled{opacity:.35;cursor:default}
+#opac b{font-size:12px;line-height:1.1;text-align:center;font-variant-numeric:tabular-nums}
+#opac b small{display:block;font-size:10px;font-weight:600;opacity:.7}
 #load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 #load div{width:min(320px,70vw);text-align:center;font-size:14px}
 #load i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
@@ -125,6 +132,7 @@ body.measuring #bar{display:none}
     <li><i>✥</i><span><b>Mover:</b> toca ✥ y arrastra para subir, bajar o correr el carro. También con dos dedos.</span></li>
     <li><i>⌂</i><span><b>Volver:</b> toca ⌂ para ver el carro completo otra vez.</span></li>
     <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
+    <li><i>◑</i><span><b>Transparencia:</b> con <b>+</b> y <b>−</b> abajo a la izquierda vuelves todo el carro más transparente o más sólido. Luego toca una pieza (por ejemplo la batería o el acople) para verla sola y sólida; las demás quedan con la transparencia que elegiste.</span></li>
     <li><i>≡</i><span><b>Piezas:</b> toca una pieza en el carro (o búscala en ☰ Piezas) para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
     <li><i>✂</i><span><b>Ver por dentro de una pieza:</b> con la pieza elegida, mueve <b>✂ Cortar</b> para abrirla como en un corte de taller, y toca <b>🔍 De cerca</b> para acercarte al corte y girar alrededor con el dedo (el corte se queda fijo). ✕ vuelve al carro normal.</span></li>
     <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
@@ -137,6 +145,7 @@ body.measuring #bar{display:none}
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover<br>? para ayuda</div>
 <div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="true" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽</button></div>
+<div id="opac" role="group" aria-label="Transparencia de todo el carro"><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button><b id="opVal" aria-live="polite"><small>Transp.</small>0%</b><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
   <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir">Listo</button></div>
   <ul id="mpList"></ul>
@@ -349,6 +358,33 @@ sheet.addEventListener('click', e => {
   focus(list.findIndex(p => p[0] === b.dataset.p));
   sheet.hidden = true; partsBtn.setAttribute('aria-expanded', false);
 });
+// global transparency: + / − change how see-through the whole car is; the picked part stays solid
+const OP_STEPS = [1, 0.75, 0.5, 0.3, 0.15, 0.06];
+let opI = 0; try { opI = Math.min(OP_STEPS.length - 1, Math.max(0, +localStorage.getItem('ply55op') || 0)); } catch (e) {}
+const gOp = () => OP_STEPS[opI];
+const opUp = document.getElementById('opUp'), opDn = document.getElementById('opDn'), opVal = document.getElementById('opVal');
+function matOp(m, op) {
+  const u = m.userData;
+  if (u.op0 === undefined) { u.op0 = m.opacity; u.tr0 = m.transparent; u.dw0 = m.depthWrite; }
+  m.opacity = u.op0 * op; m.transparent = u.tr0 || op < 1; m.depthWrite = op < 1 ? false : u.dw0; m.needsUpdate = true;
+}
+function applyOp() {
+  const op = gOp();
+  Object.values(byPart).forEach(arr => arr.forEach(o => matOp(o.userData.orig, op)));
+  if (cur >= 0) Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
+    if (k !== list[cur][0]) o.material = op < 1 ? o.userData.orig : ghost;
+  }));
+  opVal.innerHTML = `<small>Transp.</small>${Math.round((1 - op) * 100)}%`;
+  opUp.disabled = opI >= OP_STEPS.length - 1; opDn.disabled = opI <= 0;
+  try { localStorage.setItem('ply55op', opI); } catch (e) {}
+}
+function stepOp(d) { opI = Math.min(OP_STEPS.length - 1, Math.max(0, opI + d)); applyOp(); }
+opUp.addEventListener('click', () => stepOp(1));
+opDn.addEventListener('click', () => stepOp(-1));
+function solidOf(o) {
+  if (!o.userData.solid) { const m = o.userData.orig.clone(); const u = o.userData.orig.userData; m.opacity = u.op0 === undefined ? o.userData.orig.opacity : u.op0; m.transparent = true; m.depthWrite = true; m.userData = {}; o.userData.solid = m; o.userData.ro0 = o.renderOrder; }
+  return o.userData.solid;
+}
 function layerOn(k) { const b = lay.querySelector(`[data-l="${k}"]`); return !b || b.getAttribute('aria-pressed') === 'true'; }
 // section cut and inside view for the selected part
 renderer.localClippingEnabled = true;
@@ -386,7 +422,9 @@ function focus(i) {
   const [key, label] = list[cur];
   spin(false);
   Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
-    o.material = k === key ? o.userData.orig : ghost;
+    o.material = k === key ? solidOf(o) : (gOp() < 1 ? o.userData.orig : ghost);
+    // drawn last so the see-through parts in front do not wash it out
+    if (o.userData.ro0 !== undefined) o.renderOrder = k === key ? 5 : o.userData.ro0;
     o.visible = k === key ? true : layerOn(o.userData.grp);
   }));
   const bb = new THREE.Box3(); byPart[key].forEach(o => bb.expandByObject(o));
@@ -400,7 +438,7 @@ function focus(i) {
 function showAll() {
   clearCut();
   cur = -1; nowBox.hidden = true; document.body.classList.remove('keep');
-  Object.values(byPart).forEach(arr => arr.forEach(o => { o.material = o.userData.orig; o.visible = layerOn(o.userData.grp); }));
+  Object.values(byPart).forEach(arr => arr.forEach(o => { o.material = o.userData.orig; o.visible = layerOn(o.userData.grp); if (o.userData.ro0 !== undefined) o.renderOrder = o.userData.ro0; }));
   go('front');
 }
 document.getElementById('prev').addEventListener('click', () => focus(cur - 1));
@@ -447,7 +485,7 @@ function asmEnter() {
   sheet.hidden = true; spin(false);
   const keep = new Set(STEPS.flatMap(s => s.k));
   Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
-    o.material = o.userData.orig; o.visible = keep.has(k);
+    o.material = o.userData.orig; o.visible = keep.has(k); if (o.userData.ro0 !== undefined) o.renderOrder = o.userData.ro0;
   }));
   asmApply(STEPS.length); scene.updateMatrixWorld(true);
   const bb = new THREE.Box3(); STEPS.filter(s => !s.k.includes('cardan')).flatMap(s => s.k).forEach(k => (byPart[k] || []).forEach(o => bb.expandByObject(o)));
@@ -507,7 +545,10 @@ renderer.domElement.addEventListener('pointerup', e => {
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1}, cam);
   const objs = []; scene.traverse(o => { if (o.isMesh && o.visible && o.userData.part && o.material !== ghost && o.userData.grp !== 'Glass') objs.push(o); });
-  const hit = ray.intersectObjects(objs, false).find(h => { let v = true; h.object.traverseAncestors(a => { if (!a.visible) v = false; }); return v && !(rearOn && FADE_PARTS.includes(h.object.userData.part) && h.point.x > REAR.uCut.value); });
+  const hits = ray.intersectObjects(objs, false).filter(h => { let v = true; h.object.traverseAncestors(a => { if (!a.visible) v = false; }); return v && !(rearOn && FADE_PARTS.includes(h.object.userData.part) && h.point.x > REAR.uCut.value); });
+  // with the car see-through (30 % or more), a tap goes through the body shell to the part inside
+  const SHELL = ['carroceria', 'capo', 'techo', 'cromados', 'luces', 'interior', 'vano'];
+  const hit = (gOp() <= 0.7 && hits.find(h => !SHELL.includes(h.object.userData.part))) || hits[0];
   if (!hit) return;
   const k = hit.object.userData.part, idx = list.findIndex(p => p[0] === k);
   if (idx >= 0 && idx !== cur) focus(idx);
@@ -640,6 +681,7 @@ function onModel(g) {
   });
   setRear(rearOn);
   scene.add(root);
+  applyOp();
   buildSheet();
   box = new THREE.Box3().setFromObject(root);
   box.getCenter(ctr); size = box.getSize(new THREE.Vector3()).length();
