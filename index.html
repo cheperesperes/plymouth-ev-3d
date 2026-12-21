@@ -145,6 +145,8 @@ body.parts:not(.keep) #bar{display:none}
 body.parts #sheet{bottom:calc(env(safe-area-inset-bottom) + 12px);max-height:72vh}
 body.parts #zoom,body.parts #opac{display:none}
 #sheet .back{margin:4px 0 2px}
+[hidden]{display:none!important}
+@media(max-width:600px){#zin,#zout,#pan{display:none}} /* phones: pinch and two fingers do this */
 #hint{position:fixed;right:18px;top:calc(env(safe-area-inset-top) + 16px);font-size:13px;opacity:.7;text-align:right;max-width:20ch;pointer-events:none}
 @media(max-width:600px){#hint{display:none}header{padding:calc(env(safe-area-inset-top) + 12px) 120px 10px 14px;background:linear-gradient(var(--bg) 70%,transparent)}header h1{font-size:19px}header p{display:none}}
 </style>
@@ -156,7 +158,7 @@ body.parts #zoom,body.parts #opac{display:none}
   <p>Motor <b>Nissan Leaf</b> con la caja Toyota hasta el eje trasero original. Capó abierto; modelo de diseño, diciembre 2026.</p>
   <p class="key"><span style="--c:#22a45a"></span>Motor Leaf <span style="--c:#d6262b"></span>Acople y placas motor–caja <span style="--c:#db5c14"></span>Chasis</p>
 </header>
-<button id="helpBtn" aria-label="Ayuda: cómo usar el visor">?</button>
+<button id="helpBtn" hidden aria-label="Ayuda: cómo usar el visor">?</button>
 <div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="card">
   <h2 id="helpT">Cómo usar el visor</h2>
   <ul>
@@ -176,7 +178,7 @@ body.parts #zoom,body.parts #opac{display:none}
   <button class="ok" id="helpOk">Entendido</button>
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
-<div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover<br>? para ayuda</div>
+<div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
 <div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂<small>Inicio</small></button><button id="zin" aria-label="Acercar">+<small>Acercar</small></button><button id="zout" aria-label="Alejar">−<small>Alejar</small></button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥<small>Mover</small></button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏<small>Medir</small></button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐<small>Por dentro</small></button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽<small>Visor VR</small></button></div>
 <div id="opac" role="group" aria-label="Transparencia de todo el carro"><small class="cap">Transparencia</small><div class="r"><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button><b id="opVal" aria-live="polite">0 %</b><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button></div></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
@@ -204,7 +206,7 @@ body.parts #zoom,body.parts #opac{display:none}
       <button id="partsBtn" aria-expanded="false"><i>☰</i><span><b>Piezas</b><small>Lista de piezas: toca una para verla sola</small></span></button>
     </div>
     <span class="lbl">Ver desde</span>
-    <div class="chips"><button data-v="front">Frente</button><button data-v="side">Lado</button><button data-v="rear">Atrás</button><button data-v="top">Arriba</button><button data-v="under">Abajo</button><button data-v="bay">Motor</button><button data-v="inside">Dentro</button><button id="spin" aria-pressed="false">Girar 360°</button></div>
+    <div class="chips"><button data-v="front">Frente</button><button data-v="side">Lado</button><button data-v="rear">Atrás</button><button data-v="top">Arriba</button><button data-v="under">Abajo</button><button data-v="bay">Motor</button><button data-v="inside">Cabina</button><button id="spin" aria-pressed="false">Girar 360°</button></div>
   </div>
   <div class="sec"><span class="lbl">Mostrar</span><div class="chips" id="layers"></div></div>
 </nav>
@@ -257,7 +259,7 @@ lay.insertAdjacentHTML('beforeend', LAYERS.map(l =>
 const REAR = {uCut: {value: 2.2}, uFade: {value: 0.35}, uMin: {value: 0.12}};
 const FADE_PARTS = ['carroceria', 'techo', 'interior', 'luces', 'cromados']; // lights and bumpers fade with the body, never float
 let rearOn = false; // always opens solid
-lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" aria-pressed="${rearOn}" style="--c:#7fd1c7"><span class="dot"></span>Atrás transparente</button>`);
+lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" hidden aria-pressed="${rearOn}" style="--c:#7fd1c7"><span class="dot"></span>Atrás transparente</button>`);
 function setRear(on) {
   rearOn = on; REAR.uMin.value = on ? 0.12 : 1.0;
   document.getElementById('rearBtn').setAttribute('aria-pressed', on);
@@ -748,7 +750,7 @@ function onModel(g) {
 }
 const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
 // packed model: gzip GLB, positions and indices stored as byte planes of zigzag deltas (unpacked here)
-const MODEL = 'car-dbd1161c.bin', MODEL_SIZE = 5898252;
+const MODEL = 'car-faa4c22f.bin', MODEL_SIZE = 4877407;
 function unpack(buf) {
   const dv = new DataView(buf), jl = dv.getUint32(12, true);
   const gl = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 28 + jl;
