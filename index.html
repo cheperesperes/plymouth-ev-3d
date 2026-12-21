@@ -54,7 +54,7 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}#sch .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}#sch .h span{flex:1}#sch .h button{width:26px;height:26px;font-size:12px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
 body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuBtn,body.tour #helpBtn,body.tour #hint,body.tour #sch{display:none!important}
 #tour{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:8;pointer-events:none;padding:0 14px;text-align:center;color:#fff}#tour[hidden]{display:none}
-#tour .pct{font:800 84px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 18px rgba(60,255,122,.7)}#tour .pct small{display:flex;gap:22px;justify-content:center;font-size:11px;font-weight:500;color:#cfd8de;text-shadow:none;margin-top:8px}#tour .pct small i{font-style:normal;display:block;font-size:34px;font-weight:800;color:#fff}#tour .pct em{display:block;font:400 10px/1.3 system-ui,sans-serif;font-style:normal;color:#8f9ba5;text-shadow:none;margin-top:6px}
+#tour .pct{font:800 44px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 10px rgba(60,255,122,.6)}#tour .pct small{display:flex;gap:22px;justify-content:center;font-size:11px;font-weight:500;color:#cfd8de;text-shadow:none;margin-top:8px}#tour .pct small i{font-style:normal;display:block;font-size:20px;font-weight:800;color:#fff}#tour .pct em{display:block;font:400 10px/1.3 system-ui,sans-serif;font-style:normal;color:#8f9ba5;text-shadow:none;margin-top:6px}
 #tour .cap{background:rgba(8,13,18,.55);border-radius:10px;padding:5px 12px;max-width:420px}#tour .cap b{font-size:13px;margin-right:6px}#tour .cap span{font-size:12px;line-height:1.3;color:#cfd8de}
 #tourX{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;pointer-events:auto;height:40px;padding:0 14px;font-size:14px}
 #tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
@@ -842,7 +842,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) spin(false);
 const FLOW_MM = {"ac":[[3850,793,450],[3850,720,450],[3850,720,300],[3750,720,300],[3750,525,300],[3750,525,120],[3420,525,120],[3420,575,120],[3100,575,120],[3100,500,120],[2965,500,60],[2715,425,60],[1000,425,60],[800,425,150],[745,425,150],[745,425,380],[745,297,380]],"loop":[[700,270,330],[700,350,330],[700,350,150],[800,350,150],[1000,350,60],[2715,350,60],[2965,210,60],[3000,210,225],[3430,210,225],[3430,355,225],[3430,355,307],[3990,355,307],[3990,355,194],[3995,223,194],[3995,223,219],[4012,223,219],[4132,223,219],[4150,223,219],[4150,223,307],[4150,-400,307],[3651,-400,307],[3651,-198,307],[3651,-198,297],[4115,-2,297],[4115,-2,307],[4115,90,307],[4115,90,297],[4040,98,297],[4040,98,307],[4040,370,307],[3415,370,307],[3415,370,225],[3415,225,225],[3000,225,225],[2965,225,60],[2715,365,60],[1000,365,60],[800,365,150],[700,365,150],[700,365,330],[700,420,330],[-35,420,330],[-35,170,320],[12,170,320],[42,290,620],[42,290,626],[13,290,626],[13,290,500],[-35,290,500],[-35,435,500],[-35,435,345],[715,435,345],[715,395,345],[715,395,150],[800,395,150],[1000,395,60],[2715,395,60],[2965,255,60],[3000,255,225],[3385,255,225],[3385,400,225],[3385,400,307],[4100,400,307],[4100,400,194],[4010,385,194],[4010,385,307],[3400,385,307],[3400,385,225],[3400,240,225],[3000,240,225],[2965,240,60],[2715,380,60],[1000,380,60],[800,380,150],[685,380,150],[685,380,330],[685,270,330]],"lv1":[[4168,80,88],[4168,80,307],[4168,448,307],[3370,448,307],[3370,448,225],[3370,270,225],[3000,270,225],[2965,270,60],[2715,410,60],[1000,410,60],[800,410,150],[730,410,150],[730,410,360],[730,450,360],[-50,450,360],[-50,60,420],[10,60,420]],"lv2":[[730,410,360],[750,410,360],[750,297,360]]};
 // energy flow: dots run along the real cable routes (Fusion mm -> metres, y up)
 const FLOW_TXT = {
-  carga: '<i style="background:#ffd23a"></i>Corriente alterna: enchufe J1772 en la tapa de gasolina → cable al cargador del PDM. <i style="background:#3cff7a"></i>Corriente directa: PDM → caja de unión (J/B) → fusible → caja C → MSD → caja A → regresa a la J/B. <i style="background:#4aa3ff"></i>BMS, CAN y 12 V.',
+  carga: '<i style="background:#ffd23a"></i>Corriente alterna: enchufe J1772 en la tapa de gasolina → cable al cargador del PDM. <i style="background:#3cff7a"></i>Corriente directa: PDM → caja de unión (J/B) → fusible → caja C → corte de seguridad (el tapón que se quita a mano) → caja A → regresa a la J/B. <i style="background:#4aa3ff"></i>BMS, CAN y 12 V.',
   manejo: '<i style="background:#ff8a1a"></i>Corriente directa: caja C y caja A → fusible y J/B → inversor. <i style="background:#ff3b3b"></i>Corriente alterna de 3 fases: inversor → motor. <i style="background:#4aa3ff"></i>BMS, CAN y 12 V.'
 };
 let flowOn = false, flowMode = 'carga', flowG = null, flowSets = {};
@@ -1005,8 +1005,8 @@ document.getElementById('flowExit').addEventListener('click', () => flowSet(fals
 flowBox.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { flowMode = b.dataset.fm; flowShow(); }));
 // simple diagram: one glowing line runs from start to finish, then again
 const SCH = {
-  carga: {t: '🔌 Cargando', c: '#3cff7a', n: [[180, 30, 'Enchufe J1772', 'tapa de gasolina'], [180, 104, 'PDM: cargador', 'AC → DC'], [320, 104, 'J/B (+)', 'contactor y fusible'], [320, 226, 'Caja C', '11 módulos'], [180, 226, 'MSD', 'corte de servicio'], [40, 226, 'Caja A', '5 módulos'], [40, 104, 'J/B (−)', 'regresa'], [180, 104]]},
-  manejo: {t: '🚗 Manejando', c: '#ff8a1a', n: [[320, 226, 'Caja C', '11 módulos'], [320, 104, 'J/B (+)', 'fusible y contactor'], [180, 104, 'Inversor', 'DC → AC 3 fases'], [180, 30, 'Motor Leaf', 'mueve el carro'], [180, 104], [40, 104, 'J/B (−)', ''], [40, 226, 'Caja A', '5 módulos'], [180, 226, 'MSD', 'corte de servicio'], [320, 226]]}
+  carga: {t: '🔌 Cargando', c: '#3cff7a', n: [[180, 30, 'Enchufe J1772', 'tapa de gasolina'], [180, 104, 'PDM: cargador', 'AC → DC'], [320, 104, 'J/B (+)', 'contactor y fusible'], [320, 226, 'Caja C', '11 módulos'], [180, 226, 'Corte de seguridad', 'tapón que se quita a mano'], [40, 226, 'Caja A', '5 módulos'], [40, 104, 'J/B (−)', 'regresa'], [180, 104]]},
+  manejo: {t: '🚗 Manejando', c: '#ff8a1a', n: [[320, 226, 'Caja C', '11 módulos'], [320, 104, 'J/B (+)', 'fusible y contactor'], [180, 104, 'Inversor', 'DC → AC 3 fases'], [180, 30, 'Motor Leaf', 'mueve el carro'], [180, 104], [40, 104, 'J/B (−)', ''], [40, 226, 'Caja A', '5 módulos'], [180, 226, 'Corte de seguridad', 'tapón que se quita a mano'], [320, 226]]}
 };
 let schOn = false, schLen = 0;
 const schBox = document.getElementById('sch'), schSvg = document.getElementById('schSvg'), schBtn = document.getElementById('schBtn');
@@ -1118,7 +1118,7 @@ const WH_REAL = whAt(CAR.m, CAR.cd, CAR.a, 80) / K_REAL; // ~290 Wh/km in real u
 const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
   {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo'},
-  {v: 'rear', m: null, d: 11, h: '2 · Seguro', s: 'Corte de servicio (MSD), fusible principal y contactores', safe: true},
+  {v: 'rear', m: null, d: 11, h: '2 · Seguro', s: 'Corte de seguridad: un tapón que se quita a mano y apaga el alto voltaje. También fusible principal y contactores', safe: true},
   {v: 'front', m: 'manejo', d: 22, h: '3 · Manejar', s: 'Módulos → motor → ruedas: la batería completa para el día'}
 ];
 const LV_DRIVE = 0.05; // the day stops at 5 % to protect the battery (Ed, 20 Dec 2026)
@@ -1199,13 +1199,13 @@ function tourTick(t) {
     // right after charging: the pack is full, and pulling the MSD does not take any of it
     fillSet(1, false); wheelW = Math.max(0, wheelW - dt * 3);
     lvl = 1; txt = '<span><i>≈220 V</i>caja C (61 en serie)</span><span><i>≈130 V</i>caja A (35 en serie)</span>';
-    note = '<em>Quitar el MSD no gasta batería: la energía queda en los módulos. Solo abre el enlace entre C y A, y no pasa corriente al motor, al cargador ni a los cables.<br>Dentro de cada caja sigue el alto voltaje (≈350 V ÷ 96 = 3,65 V por grupo, estimado).</em>';
+    note = '<em>Quitar el tapón de corte no gasta batería: la energía queda en los módulos. Solo abre el enlace entre C y A, y no pasa corriente al motor, al cargador ni a los cables.<br>Dentro de cada caja sigue el alto voltaje (≈350 V ÷ 96 = 3,65 V por grupo, estimado).</em>';
     safeGlow.forEach(g => { g.material.opacity = 0.55 + 0.45 * Math.sin(t / 160); g.scale.setScalar(1.12); });
   }
   cityTick(dt, m === 'manejo');
   wheelTick(dt);
   tourPct.style.color = m === 'manejo' && !tourRegen ? '#ff8a1a' : m ? '#3cff7a' : '#4aa3ff';
-  tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : 'MSD') + '<small>' + txt + '</small>' + note;
+  tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : 'Corte') + '<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
 window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }}; // read-only, for checks
