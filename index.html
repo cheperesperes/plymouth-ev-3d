@@ -596,7 +596,9 @@ function asmFlow(on) {
   if (on === asmFlowOn || (!on && !asmFlowOn)) return;
   if (on && typeof flowBuild === 'function' && !flowG) flowBuild();
   if (!flowG) return;
-  asmFlowOn = on; flowOn = on; flowMode = 'manejo'; flowT0 = nowT; flowDur = 0;
+  asmFlowOn = on; flowOn = on; flowMode = 'manejo'; flowT0 = nowT; flowDur = 5; // whole route grows in 5 s, then keeps pulsing
+  fillBuild(); fillSet(on ? 0.8 : 0, false);
+  if (on) fills.forEach(F => { F.f.material = FILL_O; F.f.userData.edge.material = EDGE_O; });
   if (on) asmFit(); // fill the screen with the whole build
   ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = on && k === 'manejo'; if (!on || k !== 'manejo') S.m.visible = false; }));
   flowSets.lv.forEach(S => { S.ghost.visible = on; if (!on) S.m.visible = false; });
