@@ -618,6 +618,7 @@ function asmEnter() {
   c.y -= 0.25 * sz.y; // menu is hidden now: centre the build, a little high so the player bar doesn't cover it
   ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(-1, 0.6, 0.75).normalize().multiplyScalar(d * 0.85)); ctl.update(); asmApply(0);
   asmRange.max = STEPS.length; asmRange.value = 0; asmApply(0);
+  asmFollow(0, 10); // start framed on the motor, above the player bar (Ed, 20 Dec 2026)
 }
 function asmExit() {
   asmFlow(false);
@@ -627,7 +628,7 @@ function asmExit() {
 }
 asmBtn.addEventListener('click', () => asmOn ? asmExit() : asmEnter());
 document.getElementById('asmExit').addEventListener('click', asmExit);
-asmRange.addEventListener('input', () => { playing = false; asmPlay.textContent = '▶'; asmApply(+asmRange.value); });
+asmRange.addEventListener('input', () => { playing = false; asmPlay.textContent = '▶'; asmApply(+asmRange.value); if (+asmRange.value < STEPS.length) asmFollow(+asmRange.value, 10); });
 asmPlay.addEventListener('click', () => {
   if (+asmRange.value >= STEPS.length) asmRange.value = 0;
   playing = !playing; asmPlay.textContent = playing ? '❚❚' : '▶';
@@ -644,7 +645,7 @@ function asmFollow(v, dt) {
   if (_fb.isEmpty()) return;
   _fb.getBoundingSphere(_fs);
   const r = Math.max(0.35, _fs.radius), dist = 1.15 * r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect);
-  const goal = _fs.center.clone(); goal.y -= 0.18 * r; // a little high: the player bar is at the bottom
+  const goal = _fs.center.clone(); goal.y -= 0.35 * r; // higher on screen: the player bar covers the bottom
   const k = 1 - Math.exp(-dt * 2.2), dir = cam.position.clone().sub(ctl.target).normalize();
   ctl.target.lerp(goal, k);
   const cur = cam.position.distanceTo(ctl.target);
