@@ -560,7 +560,33 @@ function asmApply(v) {
     }));
   });
   const i = Math.min(STEPS.length - 1, Math.floor(v));
-  asmStep.textContent = v >= STEPS.length ? 'Conjunto armado' : `Paso ${i + 1} de ${STEPS.length}: ${STEPS[i].t}`;
+  asmStep.textContent = v >= STEPS.length ? 'Armado: así corre la corriente al manejar' : `Paso ${i + 1} de ${STEPS.length}: ${STEPS[i].t}`;
+  asmFlow(asmOn && v >= STEPS.length);
+}
+// when the build is complete, the same glowing current as Energía runs through it (Ed, 20 Dec 2026)
+let asmFlowOn = false;
+// frame the finished build: on a tall phone look along the car so the drivetrain runs up the screen
+function asmFit() {
+  const bb = new THREE.Box3(); stepBB.forEach(b => { if (!b.isEmpty()) bb.union(b); }); if (bb.isEmpty()) return;
+  const c = bb.getCenter(new THREE.Vector3());
+  const dir = (cam.aspect < 1 ? new THREE.Vector3(-1, 1.0, 0.35) : new THREE.Vector3(-1, 0.6, 0.75)).normalize();
+  const pts = []; for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z));
+  let d = bb.getSize(new THREE.Vector3()).length();
+  for (let it = 0; it < 6; it++) { // shrink or grow until the build spans ~85 % of the screen
+    cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld();
+    let m = 0; pts.forEach(p => { const q = p.clone().project(cam); m = Math.max(m, Math.abs(q.x), Math.abs(q.y) * 1.1); });
+    d *= m / 0.95;
+  }
+  ctl.target.copy(c); cam.position.copy(c).addScaledVector(dir, d); ctl.update();
+}
+function asmFlow(on) {
+  if (on === asmFlowOn || (!on && !asmFlowOn)) return;
+  if (on && typeof flowBuild === 'function' && !flowG) flowBuild();
+  if (!flowG) return;
+  asmFlowOn = on; flowOn = on; flowMode = 'manejo'; flowT0 = nowT; flowDur = 0;
+  if (on) asmFit(); // fill the screen with the whole build
+  ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = on && k === 'manejo'; if (!on || k !== 'manejo') S.m.visible = false; }));
+  flowSets.lv.forEach(S => { S.ghost.visible = on; if (!on) S.m.visible = false; });
 }
 function asmEnter() {
   document.body.classList.add('keep', 'asm');
@@ -581,6 +607,7 @@ function asmEnter() {
   asmRange.max = STEPS.length; asmRange.value = 0; asmApply(0);
 }
 function asmExit() {
+  asmFlow(false);
   document.body.classList.remove('keep', 'asm');
   asmOn = false; playing = false; asmPlay.textContent = '▶'; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false);
   asmApply(STEPS.length); showAll();
