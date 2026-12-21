@@ -915,11 +915,11 @@ function flowBuild() {
     if (p[0] === 12 && p[1] === 170) loop.push(...via(p, q, 'a')); });
   const inv = fCenter('inversor'), mot = fCenter('motor');
   const ph = [loop[0]].concat(inv ? [inv] : [], mot ? [mot] : []);
-  const cab = stationBuild(), cabT = fTube(cab, 0xffd23a, 0.034); cabT.w = 5;
-  flowSets.carga = [cabT, fTube(ac, 0xffd23a, 0.034), fTube(loop, 0x3cff7a, 0.034)];
-  flowSets.manejo = [fTube(loop.slice().reverse(), 0xff8a1a, 0.034)].concat(ph.length > 1 ? [fTube(ph, 0xff3b3b, 0.03)] : []);
-  flowSets.regen = (ph.length > 1 ? [fTube(ph.slice().reverse(), 0x3cff7a, 0.03)] : []).concat([fTube(loop, 0x3cff7a, 0.034)]);
-  flowSets.lv = lv.map(p => fTube(p, 0x4aa3ff, 0.012, 0.8));
+  const cab = stationBuild(), cabT = fTube(cab, 0xffd23a, 0.009); cabT.w = 5;
+  flowSets.carga = [cabT, fTube(ac, 0xffd23a, 0.009), fTube(loop, 0x3cff7a, 0.009)];
+  flowSets.manejo = [fTube(loop.slice().reverse(), 0xff8a1a, 0.009)].concat(ph.length > 1 ? [fTube(ph, 0xff3b3b, 0.008)] : []);
+  flowSets.regen = (ph.length > 1 ? [fTube(ph.slice().reverse(), 0x3cff7a, 0.008)] : []).concat([fTube(loop, 0x3cff7a, 0.009)]);
+  flowSets.lv = lv.map(p => fTube(p, 0x4aa3ff, 0.006, 0.8));
 }
 // charging station: a generic Level 2 pedestal beside the right rear fender (illustrative size, not a specific product)
 let station = null, stPlug = null, stStow = null, stLed = null;
@@ -1092,20 +1092,25 @@ function modList() {
   }));
   return out;
 }
-const FILL_G = new THREE.MeshBasicMaterial({color: 0x3cff7a, transparent: true, opacity: 0.55, depthTest: false, toneMapped: false});
-const FILL_O = new THREE.MeshBasicMaterial({color: 0xff8a1a, transparent: true, opacity: 0.55, depthTest: false, toneMapped: false});
+const FILL_G = new THREE.MeshBasicMaterial({color: 0x3cff7a, transparent: true, opacity: 0.3, depthTest: false, toneMapped: false});
+const FILL_O = new THREE.MeshBasicMaterial({color: 0xff8a1a, transparent: true, opacity: 0.3, depthTest: false, toneMapped: false});
+// a bright outline on each module's fill, so every module reads on its own
+const EDGE_G = new THREE.LineBasicMaterial({color: 0x9dffbf, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false});
+const EDGE_O = new THREE.LineBasicMaterial({color: 0xffc27a, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false});
+const FILL_BOX = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), FILL_EDGE = new THREE.EdgesGeometry(FILL_BOX);
 let fills = null;
 function fillBuild() {
   if (fills) return; fills = [];
   modList().forEach((m, i) => {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), FILL_G);
-    f.position.set(m.c.x, m.bb.min.y, m.c.z); f.scale.set(m.sz.x * 1.04, 0.001, m.sz.z * 1.04); f.renderOrder = 18; f.visible = false;
+    const f = new THREE.Mesh(FILL_BOX, FILL_G), e = new THREE.LineSegments(FILL_EDGE, EDGE_G);
+    e.renderOrder = 19; f.add(e); f.userData.edge = e;
+    f.position.set(m.c.x, m.bb.min.y, m.c.z); f.scale.set(m.sz.x * 0.9, 0.001, m.sz.z * 0.9); f.renderOrder = 18; f.visible = false; // 0.9: a gap shows between modules
     carRoot.add(f); fills.push({f, h: m.sz.y * 1.02, l0: 0.05 * ((i * 7) % 11) / 10}); // starts near empty, modules a little uneven
   });
 }
 function fillSet(lv, orange) {
   fills.forEach((F, i) => { const v = typeof lv === 'function' ? lv(F, i) : lv;
-    F.f.visible = v > 0.002; F.f.scale.y = Math.max(0.001, F.h * v); F.f.material = orange ? FILL_O : FILL_G; });
+    F.f.visible = v > 0.002; F.f.scale.y = Math.max(0.001, F.h * v); F.f.material = orange ? FILL_O : FILL_G; F.f.userData.edge.material = orange ? EDGE_O : EDGE_G; });
 }
 // the 4 wheels come as one mesh: split them so each one turns on its own axle
 let wheels = null, wheelAng = 0, wheelW = 0;
