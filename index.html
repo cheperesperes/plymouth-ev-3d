@@ -1227,7 +1227,7 @@ const WH_REAL = whAt(CAR.m, CAR.cd, CAR.a, 80) / K_REAL; // ~290 Wh/km in real u
 const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
   {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo'},
-  {v: 'rear', m: null, d: 11, h: '2 · Seguro', s: 'Corte de seguridad: un tapón que se quita a mano y apaga el alto voltaje. También fusible principal y contactores', safe: true},
+  {v: 'rear', m: null, d: 3, h: '2 · Seguro', s: 'Corte de seguridad: un tapón que se quita a mano y apaga el alto voltaje. También fusible principal y contactores', safe: true},
   {v: 'front', m: 'manejo', d: 22, h: '3 · Manejar', s: 'Módulos → motor → ruedas: la batería completa para el día'}
 ];
 const LV_DRIVE = 0.05; // the day stops at 5 % to protect the battery (Ed, 20 Dec 2026)
@@ -1261,7 +1261,7 @@ function tourStart() {
   setRear(false); spin(false); fillBuild(); wheelSplit(); wheelAng = 0; wheelW = 0; // solid car: neon and fill draw on top
   document.body.classList.add('tour'); tourBox.hidden = false;
   document.getElementById('tourEnd').hidden = true; document.getElementById('tourTip').hidden = false;
-  tourOn = true; tourDone = false; tourUserCam = false; tourT = nowT; tourScene(0);
+  tourOn = true; tourDone = false; tourUserCam = false; tourT = nowT; tourTick.sw = 0; tourScene(0);
 }
 function tourStop() {
   tourOn = false; tourBox.hidden = true; document.body.classList.remove('tour');
@@ -1277,11 +1277,14 @@ function tourTick(t) {
   let e = (t - tourT) / 1000, i = 0;
   while (i < TOUR.length && e >= TOUR[i].d) { e -= TOUR[i].d; i++; }
   if (i >= TOUR.length) { tourDone = true; document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true; return; }
-  if (i !== tourI) tourScene(i);
+  if (i !== tourI) { tourScene(i); tourTick.sw = 0; }
   const f = Math.min(1, e / (TOUR[i].d - FLOW_HOLD)), ez = f * f * (3 - 2 * f), m = TOUR[i].m;
   const dt = Math.min(0.1, (t - (tourTick.p || t)) / 1000); tourTick.p = t;
   let lvl = LV_DRIVE, txt = '', note = '';
   if (m === 'carga') {
+    // while it charges the camera swings from the plug (rear) past the side to the front battery (Ed, 20 Dec 2026)
+    const swing = e < 7 ? 0 : e < 12 ? 1 : 2;
+    if (swing !== tourTick.sw) { tourTick.sw = swing; if (swing && !tourUserCam) camTo(swing === 1 ? 'side' : 'front', 4.5); }
     // each module starts at a different level and they even out as they fill (the BMS balances them)
     fillSet(F => F.l0 + (1 - F.l0) * ez, false);
     lvl = fills.reduce((q, F) => q + F.l0 + (1 - F.l0) * ez, 0) / fills.length;
