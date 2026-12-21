@@ -1115,11 +1115,25 @@ function flowSet(on) {
   if (!flowG) flowBuild();
   flowOn = on; flowBox.hidden = !on; flowBtn.setAttribute('aria-pressed', on);
   if (on) setRear(true);
-  flowShow();
+  flowLook(on); flowShow();
+}
+// Energía shows the whole route (grows in 5 s, then the pulses keep running), the modules and a see-through body,
+// like the tour (Ed, 20 Dec 2026); before, only a short comet ran and was easy to miss
+function flowLook(on) {
+  if (tourOn) return;
+  if (on) {
+    flowT0 = nowT; flowDur = 5; fillBuild();
+    const drive = flowMode === 'manejo';
+    fillSet(drive ? 0.55 : 0.85, false);
+    fills.forEach(F => { F.f.material = drive ? FILL_O : FILL_G; F.f.userData.edge.material = drive ? EDGE_O : EDGE_G; });
+    tourOp = 0.3; applyOp();
+  } else {
+    if (fills) fillSet(0); tourOp = null; applyOp();
+  }
 }
 flowBtn.addEventListener('click', () => flowSet(!flowOn));
 document.getElementById('flowExit').addEventListener('click', () => flowSet(false));
-flowBox.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { flowMode = b.dataset.fm; flowShow(); }));
+flowBox.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { flowMode = b.dataset.fm; flowLook(true); flowShow(); }));
 // simple diagram: one glowing line runs from start to finish, then again
 const SCH = {
   carga: {t: '🔌 Cargando', c: '#3cff7a',
