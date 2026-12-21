@@ -353,9 +353,9 @@ spinBtn.addEventListener('click', () => {
   spin(on);
 });
 document.getElementById('views').addEventListener('click', e => {
-  const b = e.target.closest('button[data-v]'); if (b && box) { go(b.dataset.v); vistas(false); }
+  const b = e.target.closest('button[data-v]'); if (b && box) { go(b.dataset.v); viewsBox.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); } // stays open: tap Vistas to close (Ed, 20 Dec 2026)
 });
-renderer.domElement.addEventListener('pointerdown', () => { spin(false); menu(false); });
+renderer.domElement.addEventListener('pointerdown', () => { spin(false); setSheet(false); }); // the Vistas row stays open while you turn the car
 const menuBtn = document.getElementById('menuBtn');
 const barEl = document.getElementById('bar');
 new ResizeObserver(() => document.documentElement.style.setProperty('--barh', barEl.offsetHeight + 'px')).observe(barEl);
