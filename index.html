@@ -1195,6 +1195,24 @@ function fillBuild() {
     carRoot.add(f); fills.push({f, h: m.sz.y * 1.02, l0: 0.05 * ((i * 7) % 11) / 10}); // starts near empty, modules a little uneven
   });
 }
+// driving colour follows the charge left: green full → yellow → orange → red near the 5 % cut (Ed, 20 Dec 2026)
+const LV_STOPS = [[0.12, 0xff3b3b], [0.35, 0xff8a1a], [0.6, 0xffd23a], [1, 0x3cff7a]];
+const _lc = new THREE.Color(), _lc2 = new THREE.Color();
+function lvlColor(l) {
+  if (l <= LV_STOPS[0][0]) return _lc.set(LV_STOPS[0][1]);
+  for (let i = 1; i < LV_STOPS.length; i++) if (l <= LV_STOPS[i][0]) {
+    const [a, ca] = LV_STOPS[i - 1], [b, cb] = LV_STOPS[i];
+    return _lc.set(ca).lerp(_lc2.set(cb), (l - a) / (b - a));
+  }
+  return _lc.set(LV_STOPS[LV_STOPS.length - 1][1]);
+}
+const FILL_L = FILL_G.clone(), EDGE_L = EDGE_G.clone();
+function driveTint(l) { // null puts the normal orange back
+  const c = l === null ? _lc.set(0xff8a1a) : lvlColor(l);
+  if (flowSets.manejo && flowSets.manejo[0]) flowSets.manejo[0].m.material.uniforms.uC.value.copy(c);
+  FILL_L.color.copy(c); EDGE_L.color.copy(c).lerp(_lc2.set(0xffffff), 0.45);
+  return '#' + c.getHexString();
+}
 function fillSet(lv, orange) {
   fills.forEach((F, i) => { const v = typeof lv === 'function' ? lv(F, i) : lv;
     F.f.visible = v > 0.002; F.f.scale.y = Math.max(0.001, F.h * v); F.f.material = orange ? FILL_O : FILL_G; F.f.userData.edge.material = orange ? EDGE_O : EDGE_G; });
@@ -1261,10 +1279,10 @@ function safeOn(on) {
     g.renderOrder = 21; o.add(g); safeGlow.push(g); } });
   safeGlow.forEach(g => g.visible = on);
 }
-let tourOn = false, tourT = 0, tourI = -1, tourDone = false, tourRegen = false;
+let tourOn = false, tourT = 0, tourI = -1, tourDone = false, tourRegen = false, tourCol = '#3cff7a';
 const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
 function tourScene(i) {
-  const S = TOUR[i]; tourI = i; tourRegen = false;
+  const S = TOUR[i]; tourI = i; tourRegen = false; driveTint(null);
   document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
   if (!tourUserCam) camTo(S.v, 2.5);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
@@ -1287,7 +1305,7 @@ function tourStop() {
   safeOn(false); setRear(false); scene.fog = null;
   tourOp = null; applyOp(); // back to the user's own transparency setting
   hoodTick(10, false); // hood open again, as in the model
-  flowDur = 0; flowSet(false); if (fills) fillSet(0); wheelW = 0;
+  flowDur = 0; flowSet(false); if (fills) fillSet(0); wheelW = 0; driveTint(null);
 }
 function tourTick(t) {
   if (!tourOn || tourDone) return;
@@ -1317,11 +1335,12 @@ function tourTick(t) {
     const drv = Math.min(e, D) - Math.min(nR, k) * R - (inR ? ph - (P - R) : 0), Dd = D - nR * R;
     const fd = Math.max(0, Math.min(1, drv / Dd));
     lvl = 1 - ((1 - LV_DRIVE) + nR * BUMP) * fd + BUMP * done;              // still ends at the 5 % cut
-    if (inR !== tourRegen) {
-      tourRegen = inR; flowMode = inR ? 'regen' : 'manejo'; flowT0 = inR ? nowT : nowT - 20000; flowDur = inR ? 0.8 : 5; flowShow();
+    if (inR !== tourRegen) { // braking keeps the same colour now: only the text and the small % bump show it
+      tourRegen = inR;
       document.getElementById('tourS').textContent = inR ? 'Frenando: el motor frena el carro y carga la batería (regeneración)' : TOUR[i].s;
     }
-    fillSet(lvl, !inR);
+    fillSet(lvl, false); fills.forEach(F => { F.f.material = FILL_L; F.f.userData.edge.material = EDGE_L; });
+    tourCol = driveTint(lvl);
     wheelW = inR ? Math.max(3, wheelW - dt * 5) : Math.min(9, wheelW + dt * 4);
     const rng = W => PACK_USE.map(k => Math.round(k * (1 - LV_DRIVE) * 100 / W) * 10).join('–'); // range down to the 5 % cut
     const kmEnd = (PACK_USE[0] + PACK_USE[1]) / 2 * (1 - LV_DRIVE) * 1000 / WH_REAL;
@@ -1336,7 +1355,8 @@ function tourTick(t) {
   }
   cityTick(dt, m === 'manejo'); hoodTick(dt, m === 'manejo'); // hood shut while driving (Ed, 20 Dec 2026)
   wheelTick(dt);
-  tourPct.style.color = m === 'manejo' && !tourRegen ? '#ff8a1a' : m ? '#3cff7a' : '#4aa3ff';
+  const pc = m === 'manejo' ? tourCol : m ? '#3cff7a' : '#4aa3ff';
+  tourPct.style.color = pc; tourPct.style.textShadow = '0 0 10px ' + pc + '99';
   // charging fades the body so only battery, motor and wiring show; driving brings it back, mirror image
   const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.8))) * 50) / 50; // solid up to 10 %, 85 % see-through from 90 %; 2 % steps so it doesn't rebuild every frame
   if (want !== tourOp) { tourOp = want; applyOp(); }
