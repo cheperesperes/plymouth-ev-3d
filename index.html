@@ -387,7 +387,7 @@ function matOp(m, op) {
 }
 function applyOp() {
   const op = gOp();
-  Object.values(byPart).forEach(arr => arr.forEach(o => matOp(o.userData.orig, SOLID.includes(o.userData.part) ? 1 : op)));
+  Object.values(byPart).forEach(arr => arr.forEach(o => matOp(o.userData.orig, SOLID.includes(o.userData.part) && !o.userData.followOp ? 1 : op)));
   if (cur >= 0) Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
     if (k !== list[cur][0]) o.material = op < 1 ? o.userData.orig : ghost;
   }));
@@ -697,6 +697,8 @@ function onModel(g) {
       if (ca.normalized) for (let i = 0; i < a.length; i++) a[i] = Math.min(norm, Math.round(a[i]));
       ca.needsUpdate = true; o.geometry.userData.soft = true;
     }
+    // battery boxes and lids were exported see-through: open them solid, then they follow + / − like the body
+    if (/battery_box_see_through|battery_lid/.test(m.name)) { m.opacity = 1; m.transparent = false; m.depthWrite = true; o.userData.followOp = true; }
     if (m.transparent || grp === 'Glass') { m.depthWrite = false; o.renderOrder = 2; }
     else if (FADE_PARTS.includes(part)) fadeRear(o);
   });
