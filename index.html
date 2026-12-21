@@ -71,9 +71,21 @@ body.asm #bar>:not(#asm){display:none!important}body.asm header,body.asm #hint{d
 header,#hint,#views,#layers,#zoom{transition:opacity .25s,transform .25s}
 body.min header{opacity:0;transform:translateY(-100%)}
 body.min #hint{opacity:0}
-body.min #views,body.min #layers{display:none}
-body.min #bar{display:none}
-body.min.keep #bar{display:grid}
+/* bottom dock (Ed, 20 Dec 2026): 5 tabs always visible, no big menu */
+#menuBtn{display:none!important}
+#dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#dock button{flex-direction:column;justify-content:center;border:0;border-radius:12px;min-height:54px;padding:4px 2px;gap:4px;font-size:12px;font-weight:600}
+#dock i{font-style:normal;font-size:19px;line-height:1}
+#dock button[aria-pressed=true],#dock button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+#views .chips{justify-content:center}
+/* auto-hide (Ed, 20 Dec 2026): controls fade after 4 s without a touch, any touch brings them back */
+#bar,#zoom,#opac{transition:opacity .4s}
+body.idle #bar,body.idle #zoom,body.idle #opac{opacity:0;pointer-events:none}
+body #zoom,body #opac{bottom:calc(env(safe-area-inset-bottom) + var(--barh, 70px) + 22px)} /* sit above the dock */
+#bar{padding:6px}
+#bar #show{display:none}
+#sheet #show{display:grid;margin:4px 0 10px}
+#bar:has(#flow:not([hidden])) #dock,#bar:has(#now:not([hidden])) #dock{display:none}
 #menuBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:5;min-height:44px;padding:0 16px;border-radius:22px;font-size:16px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 body:not(.min) #menuBtn{background:var(--sky);border-color:var(--sky);color:#fff}
 #measure[aria-pressed=true]{background:#e0a21c;border-color:#e0a21c;color:#111}
@@ -199,18 +211,16 @@ body.parts #zoom,body.parts #opac{display:none}
   <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
   <div id="cutRow" hidden><span>✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor">🔍 De cerca</button></div>
   <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false">🚗 Manejando</button><button id="schBtn" aria-pressed="false">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
-  <div class="sec" id="views">
-    <span class="lbl">Aprender</span>
-    <div class="learn">
-      <button id="tourBtn"><i>▶</i><span><b>Así funciona</b><small>Recorrido de 1 minuto: cargar, manejar, seguridad</small></span></button>
-      <button id="flowBtn" aria-pressed="false"><i>⚡</i><span><b>Energía</b><small>Cómo pasa la corriente por cada pieza</small></span></button>
-      <button id="asmBtn" aria-pressed="false"><i>⚙</i><span><b>Ensamblaje</b><small>Cómo se arma, paso a paso</small></span></button>
-      <button id="partsBtn" aria-expanded="false"><i>☰</i><span><b>Piezas</b><small>Lista de piezas: toca una para verla sola</small></span></button>
-    </div>
-    <span class="lbl">Ver desde</span>
-    <div class="chips"><button data-v="front">Frente</button><button data-v="side">Lado</button><button data-v="rear">Atrás</button><button data-v="top">Arriba</button><button data-v="under">Abajo</button><button data-v="bay">Motor</button><button data-v="inside">Cabina</button><button id="spin" aria-pressed="false">Girar 360°</button></div>
+  <div id="views" hidden><div class="chips"><button data-v="front">Frente</button><button data-v="side">Lado</button><button data-v="rear">Atrás</button><button data-v="bay">Motor</button><button data-v="inside">Cabina</button></div></div>
+  <div id="dock">
+    <button id="tourBtn"><i>▶</i><b>Recorrido</b></button>
+    <button id="flowBtn" aria-pressed="false"><i>⚡</i><b>Energía</b></button>
+    <button id="asmBtn" aria-pressed="false"><i>⚙</i><b>Armar</b></button>
+    <button id="partsBtn" aria-expanded="false"><i>☰</i><b>Piezas</b></button>
+    <button id="vistBtn" aria-expanded="false"><i>👁</i><b>Vistas</b></button>
   </div>
-  <div class="sec"><span class="lbl">Mostrar</span><div class="chips" id="layers"></div></div>
+  <button id="spin" aria-pressed="false" hidden>Girar 360°</button>
+  <div class="sec" id="show"><span class="lbl">Mostrar</span><div class="chips" id="layers"></div></div>
 </nav>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -330,17 +340,28 @@ spinBtn.addEventListener('click', () => {
   spin(on);
 });
 document.getElementById('views').addEventListener('click', e => {
-  const b = e.target.closest('button[data-v]'); if (b && box) go(b.dataset.v);
+  const b = e.target.closest('button[data-v]'); if (b && box) { go(b.dataset.v); vistas(false); }
 });
 renderer.domElement.addEventListener('pointerdown', () => { spin(false); menu(false); });
 const menuBtn = document.getElementById('menuBtn');
 const barEl = document.getElementById('bar');
 new ResizeObserver(() => document.documentElement.style.setProperty('--barh', barEl.offsetHeight + 'px')).observe(barEl);
-function menu(on) {
-  document.body.classList.toggle('min', !on); menuBtn.setAttribute('aria-expanded', on);
-  menuBtn.textContent = on ? '✕ Ocultar' : '☰ Menú';
-  if (!on) setSheet(false);
+function menu(on) { // the dock is always there now; 'off' just closes the pop-ups
+  document.body.classList.add('min');
+  if (!on) { setSheet(false); vistas(false); }
 }
+let idleT = 0;
+function wake() {
+  document.body.classList.remove('idle'); clearTimeout(idleT);
+  idleT = setTimeout(() => { // stay visible while a list, pop-up or measuring is open
+    if (sheet.hidden && viewsBox.hidden && !document.body.classList.contains('measuring')) document.body.classList.add('idle');
+  }, 4000);
+}
+['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, e => { if (ev !== 'pointermove' || e.pointerType === 'mouse') wake(); }, {passive: true}));
+const vistBtn = document.getElementById('vistBtn'), viewsBox = document.getElementById('views');
+function vistas(on) { viewsBox.hidden = !on; vistBtn.setAttribute('aria-expanded', on); }
+vistBtn.addEventListener('click', () => { const on = viewsBox.hidden; setSheet(false); vistas(on); });
+wake();
 menuBtn.addEventListener('click', () => menu(document.body.classList.contains('min')));
 
 function zoom(f) {
@@ -396,14 +417,16 @@ const sheet = document.getElementById('sheet'), partsBtn = document.getElementBy
 const nowBox = document.getElementById('now'), nowName = document.getElementById('nowName');
 function buildSheet() {
   list = PARTS.filter(p => byPart[p[0]]);
-  sheet.innerHTML = '<button class="back">◀ Volver al menú</button>' + LAYERS.map(l => {
+  sheet.innerHTML = '<button class="back">◀ Volver</button>' + LAYERS.map(l => {
     const items = list.filter(p => p[2] === l.k);
     if (!items.length) return '';
     return `<h2 style="--c:${l.c}"><span></span>${l.t}</h2><div class="grid">` +
       items.map(p => `<button data-p="${p[0]}">${p[1]}</button>`).join('') + '</div>';
   }).join('');
+  sheet.querySelector('.back').after(document.getElementById('show')); // the group switches live at the top of the parts list
 }
 function setSheet(open) { // the parts list takes the menu's place on screen
+  if (open) vistas(false);
   sheet.hidden = !open; partsBtn.setAttribute('aria-expanded', open); document.body.classList.toggle('parts', open);
 }
 partsBtn.addEventListener('click', () => setSheet(sheet.hidden));

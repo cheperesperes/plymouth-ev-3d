@@ -1,5 +1,5 @@
 // Offline copy of the viewer. The model file name changes with each new model, so it is kept forever (cache first);
-// the page and libraries are served from the copy at once and refreshed in the background when there is internet.
+// the page loads fresh when there is internet (saved copy without it); libraries come from the copy and refresh in the background.
 const CACHE = 'plymouth-3d-v1';
 const MODEL = 'car-faa4c22f.bin';
 const FILES = ['./', 'index.html', MODEL, 'lib/three.min.js', 'lib/GLTFLoader.js', 'lib/OrbitControls.js', 'lib/RoomEnvironment.js'];
@@ -17,6 +17,13 @@ self.addEventListener('fetch', e => {
     const hit = await c.match(key, {ignoreSearch: true});
     if (hit && /\.bin$/.test(u.pathname)) return hit;
     const net = fetch(e.request).then(r => { if (r.ok) c.put(key, r.clone()); return r; });
+    // the page itself: newest from the internet first (up to 5 s), the saved copy only without internet (Ed, 20 Dec 2026)
+    if (hit && (key === './' || /\.html$/.test(u.pathname))) {
+      const late = new Promise(res => setTimeout(() => res(null), 5000));
+      const fresh = await Promise.race([net.catch(() => null), late]);
+      if (fresh && fresh.ok) return fresh;
+      e.waitUntil(net.catch(() => {})); return hit;
+    }
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net;
   })());
