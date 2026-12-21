@@ -152,7 +152,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover<br>? para ayuda</div>
-<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="true" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽</button></div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽</button></div>
 <div id="opac" role="group" aria-label="Transparencia de todo el carro"><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button><b id="opVal" aria-live="polite"><small>Transp.</small>0%</b><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
   <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir">Listo</button></div>
@@ -174,7 +174,7 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
     <span class="lbl">Vista</span>
     <button id="tourBtn">▶ Así funciona</button>
     <button id="partsBtn" aria-expanded="false">☰ Piezas</button>
-    <button id="spin" aria-pressed="true">Giro 360°</button>
+    <button id="spin" aria-pressed="false">Giro 360°</button>
     <button data-v="front">Frente ¾</button>
     <button data-v="side">Lado</button>
     <button data-v="rear">Atrás ¾</button>
@@ -203,8 +203,8 @@ host.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
-ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.autoRotate = true; ctl.autoRotateSpeed = 1.2;
-ctl.maxPolarAngle = Math.PI; ctl.minDistance = 0.02; ctl.maxDistance = 25;
+ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.autoRotate = false; ctl.autoRotateSpeed = 1.2;
+ctl.maxPolarAngle = Math.PI * 0.49; /* the view never goes under the car */ ctl.minDistance = 0.02; ctl.maxDistance = 25;
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
@@ -234,14 +234,13 @@ lay.insertAdjacentHTML('beforeend', LAYERS.map(l =>
   `<button data-l="${l.k}" aria-pressed="${l.on}" style="--c:${l.c}"><span class="dot"></span>${l.t}</button>`).join(''));
 // rear of the body fades to see-through so the build work behind the front doors stays visible
 const REAR = {uCut: {value: 2.2}, uFade: {value: 0.35}, uMin: {value: 0.12}};
-const FADE_PARTS = ['carroceria', 'techo', 'interior'];
-let rearOn = true; try { rearOn = localStorage.getItem('ply55rear') !== '0'; } catch (e) {}
+const FADE_PARTS = ['carroceria', 'techo', 'interior', 'luces', 'cromados']; // lights and bumpers fade with the body, never float
+let rearOn = false; // always opens solid
 lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" aria-pressed="${rearOn}" style="--c:#7fd1c7"><span class="dot"></span>Atrás transparente</button>`);
 function setRear(on) {
   rearOn = on; REAR.uMin.value = on ? 0.12 : 1.0;
   document.getElementById('rearBtn').setAttribute('aria-pressed', on);
   document.getElementById('xray').setAttribute('aria-pressed', on);
-  try { localStorage.setItem('ply55rear', on ? '1' : '0'); } catch (e) {}
 }
 document.getElementById('rearBtn').addEventListener('click', e => { e.stopPropagation(); setRear(!rearOn); });
 document.getElementById('xray').addEventListener('click', () => setRear(!rearOn));
@@ -376,8 +375,9 @@ sheet.addEventListener('click', e => {
 // global transparency: + / − change how see-through the whole car is; the picked part stays solid
 // what is actually built into the car stays solid; everything else follows + / −
 const SOLID = ['bateria_a', 'bateria_c', 'cables', 'carga', 'motor', 'inversor', 'pdm', 'acople', 'placa_l', 'tubo', 'placa_t', 'soportes', 'caja', 'cardan', 'eje', 'ruedas'];
-const OP_STEPS = [1, 0.75, 0.5, 0.3, 0.15, 0.06];
-let opI = 0; try { opI = Math.min(OP_STEPS.length - 1, Math.max(0, +localStorage.getItem('ply55op') || 0)); } catch (e) {}
+// 5 % per press: 0 % to 95 % see-through; always opens solid
+const OP_STEPS = Array.from({length: 20}, (_, i) => +(1 - i * 0.05).toFixed(2));
+let opI = 0;
 const gOp = () => OP_STEPS[opI];
 const opUp = document.getElementById('opUp'), opDn = document.getElementById('opDn'), opVal = document.getElementById('opVal');
 function matOp(m, op) {
@@ -393,7 +393,6 @@ function applyOp() {
   }));
   opVal.innerHTML = `<small>Transp.</small>${Math.round((1 - op) * 100)}%`;
   opUp.disabled = opI >= OP_STEPS.length - 1; opDn.disabled = opI <= 0;
-  try { localStorage.setItem('ply55op', opI); } catch (e) {}
 }
 function stepOp(d) { opI = Math.min(OP_STEPS.length - 1, Math.max(0, opI + d)); applyOp(); }
 opUp.addEventListener('click', () => stepOp(1));
@@ -709,13 +708,11 @@ function onModel(g) {
   box.getCenter(ctr); size = box.getSize(new THREE.Vector3()).length();
   ground.position.set(ctr.x, box.min.y - 0.005, ctr.z);
   const bs = box.getSize(new THREE.Vector3()); ground.scale.set(bs.x * 1.25, bs.z * 1.6, 1);
-  go('front'); spin(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  go('front'); spin(false); // opens still, nothing running
   document.getElementById('load').remove();
   loadM();
   if (/asi/.test(location.hash)) tourStart();
   else if (/energia|manejo/.test(location.hash)) { if (/manejo/.test(location.hash)) flowMode = 'manejo'; flowSet(true); spin(false); go('rear'); }
-  let seen = false; try { seen = localStorage.getItem('ply55help') === '1'; } catch (e) {}
-  if (!seen) setTimeout(() => help(true), 600);
 }
 const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
 (async () => {
