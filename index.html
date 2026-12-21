@@ -60,6 +60,8 @@ body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuB
 #tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
 #flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
+/* while the assembly runs: only its player stays, so the build is in view (Ed, 20 Dec 2026) */
+body.asm #bar>:not(#asm){display:none!important}body.asm header,body.asm #hint{display:none}
 #asm .top{display:flex;align-items:center;gap:8px}
 #asm b{flex:1;font-size:15px;line-height:1.25}
 #asm input{width:100%;height:32px;accent-color:var(--red)}
@@ -473,7 +475,7 @@ insideBtn.addEventListener('click', () => setInside(!insideOn));
 function focus(i) {
   if (!list.length) return;
   clearCut();
-  if (asmOn) { asmOn = false; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false); asmApply(STEPS.length); }
+  if (asmOn) { document.body.classList.remove('asm'); asmOn = false; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false); asmApply(STEPS.length); }
   cur = (i + list.length) % list.length;
   const [key, label] = list[cur];
   spin(false);
@@ -538,7 +540,7 @@ function asmApply(v) {
   asmStep.textContent = v >= STEPS.length ? 'Conjunto armado' : `Paso ${i + 1} de ${STEPS.length}: ${STEPS[i].t}`;
 }
 function asmEnter() {
-  document.body.classList.add('keep');
+  document.body.classList.add('keep', 'asm');
   asmOn = true; asm.hidden = false; nowBox.hidden = true; asmBtn.setAttribute('aria-pressed', true);
   setSheet(false); spin(false);
   const keep = new Set(STEPS.flatMap(s => s.k));
@@ -546,16 +548,17 @@ function asmEnter() {
     o.material = o.userData.orig; o.visible = keep.has(k); if (o.userData.ro0 !== undefined) o.renderOrder = o.userData.ro0;
   }));
   asmApply(STEPS.length); scene.updateMatrixWorld(true);
+  stepBB = STEPS.map(st => { const b = new THREE.Box3(); st.k.forEach(k => (byPart[k] || []).forEach(o => b.expandByObject(o))); return b; }); // assembled place of each step's parts
   const bb = new THREE.Box3(); STEPS.filter(s => !s.k.includes('cardan')).flatMap(s => s.k).forEach(k => (byPart[k] || []).forEach(o => bb.expandByObject(o)));
   bb.max.x += 1.2; bb.max.y += 0.5;
   const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
   const t = Math.tan(cam.fov * Math.PI / 360), d = 1.2 * Math.max(sz.x / cam.aspect, sz.y) / (2 * t) + sz.z / 2;
-  c.x -= 0.45; c.y -= 0.3;
-  ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(-1, 0.6, 0.75).normalize().multiplyScalar(d * 0.7)); ctl.update(); asmApply(0);
+  c.y -= 0.25 * sz.y; // menu is hidden now: centre the build, a little high so the player bar doesn't cover it
+  ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(-1, 0.6, 0.75).normalize().multiplyScalar(d * 0.85)); ctl.update(); asmApply(0);
   asmRange.max = STEPS.length; asmRange.value = 0; asmApply(0);
 }
 function asmExit() {
-  document.body.classList.remove('keep');
+  document.body.classList.remove('keep', 'asm');
   asmOn = false; playing = false; asmPlay.textContent = '▶'; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false);
   asmApply(STEPS.length); showAll();
 }
@@ -567,11 +570,28 @@ asmPlay.addEventListener('click', () => {
   playing = !playing; asmPlay.textContent = playing ? '❚❚' : '▶';
 });
 let lastT = 0;
+// while playing, the camera glides to keep what is built so far, plus the part coming in, filling the screen
+let stepBB = [];
+const _fb = new THREE.Box3(), _fs = new THREE.Sphere(), _fd = new THREE.Vector3();
+function asmFollow(v, dt) {
+  if (!stepBB.length) return;
+  const i = Math.min(STEPS.length - 1, Math.floor(v)), f = Math.min(1, Math.max(0, i + 1 - v)), e = f * f * (3 - 2 * f);
+  _fb.makeEmpty(); for (let k = 0; k <= i; k++) if (!stepBB[k].isEmpty()) _fb.union(stepBB[k]);
+  const d = STEPS[i].d, mv = stepBB[i].clone(); if (!mv.isEmpty()) _fb.union(mv.translate(_fd.set(d[0] * e, d[1] * e, d[2] * e)));
+  if (_fb.isEmpty()) return;
+  _fb.getBoundingSphere(_fs);
+  const r = Math.max(0.35, _fs.radius), dist = 1.15 * r / Math.sin(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect);
+  const goal = _fs.center.clone(); goal.y -= 0.18 * r; // a little high: the player bar is at the bottom
+  const k = 1 - Math.exp(-dt * 2.2), dir = cam.position.clone().sub(ctl.target).normalize();
+  ctl.target.lerp(goal, k);
+  const cur = cam.position.distanceTo(ctl.target);
+  cam.position.copy(ctl.target).addScaledVector(dir, cur + (dist - cur) * k);
+}
 function asmTick(t) {
   const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
   if (asmOn && playing) {
     const v = Math.min(STEPS.length, +asmRange.value + dt * 0.55);
-    asmRange.value = v; asmApply(v);
+    asmRange.value = v; asmApply(v); asmFollow(v, dt);
     if (v >= STEPS.length) { playing = false; asmPlay.textContent = '▶'; }
   }
 }
@@ -1240,7 +1260,7 @@ function tourTick(t) {
     // right after charging: the pack is full, and pulling the MSD does not take any of it
     fillSet(1, false); wheelW = Math.max(0, wheelW - dt * 3);
     lvl = 1; txt = '<span><i>≈220 V</i>caja C (61 en serie)</span><span><i>≈130 V</i>caja A (35 en serie)</span>';
-    note = '<em>Quitar el tapón de corte no gasta batería: la energía queda en los módulos. Solo abre el enlace entre C y A, y no pasa corriente al motor, al cargador ni a los cables.<br>Dentro de cada caja sigue el alto voltaje (≈350 V ÷ 96 = 3,65 V por grupo, estimado).</em>';
+    // no note here (Ed, 20 Dec 2026): the big word and the two voltages say enough
     safeGlow.forEach(g => { g.material.opacity = 0.55 + 0.45 * Math.sin(t / 160); g.scale.setScalar(1.12); });
   }
   cityTick(dt, m === 'manejo'); hoodTick(dt, m === 'manejo'); // hood shut while driving (Ed, 20 Dec 2026)
