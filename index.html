@@ -1276,7 +1276,8 @@ function tourTick(t) {
   if (!tourOn || tourDone) return;
   let e = (t - tourT) / 1000, i = 0;
   while (i < TOUR.length && e >= TOUR[i].d) { e -= TOUR[i].d; i++; }
-  if (i >= TOUR.length) { tourDone = true; document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true; return; }
+  if (i >= TOUR.length) { tourDone = true; flowOn = false; flowShow(); wheelW = 0; // stopped: no current, wheels still
+    document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true; return; }
   if (i !== tourI) { tourScene(i); tourTick.sw = 0; }
   const f = Math.min(1, e / (TOUR[i].d - FLOW_HOLD)), ez = f * f * (3 - 2 * f), m = TOUR[i].m;
   const dt = Math.min(0.1, (t - (tourTick.p || t)) / 1000); tourTick.p = t;
