@@ -700,6 +700,8 @@ const HILITE = [
   {re: /Leaf.motor.scan/i, c: '#22a45a', metal: 0.25, rough: 0.45},
   {re: /Coupler.v4|Set.screw/i, c: '#d6262b', metal: 0.6, rough: 0.3}
 ];
+// Ed, 20 Dec 2026: radiator support upper tie bar removed, with the hood latch plate that sits on it
+const HIDDEN_PARTS = /upper_tie_bar|Hood_latch_plate_on_the_tie_bar/;
 let carRoot = null;
 function onModel(g) {
   const root = g.scene; carRoot = root;
@@ -712,6 +714,7 @@ function onModel(g) {
       gq.setAttribute('position', new THREE.BufferAttribute(f, 3)); gq.computeBoundingBox(); gq.computeBoundingSphere();
     }
     o.geometry.computeVertexNormals();
+    if (HIDDEN_PARTS.test(o.name)) { o.visible = false; return; } // removed from the design, kept in the file (hide, don't delete); after dequantizing so the car's box stays right
     const grp = (o.userData && o.userData.group) || (o.parent && o.parent.userData && o.parent.userData.group) || 'Chassis';
     (groups[grp] = groups[grp] || []).push(o);
     const part = (o.userData && o.userData.part) || (o.parent && o.parent.userData && o.parent.userData.part) || grp.toLowerCase();
