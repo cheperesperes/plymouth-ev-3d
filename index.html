@@ -1118,10 +1118,10 @@ const WH_REAL = whAt(CAR.m, CAR.cd, CAR.a, 80) / K_REAL; // ~290 Wh/km in real u
 const fmt1 = x => x.toFixed(1).replace('.', ',');
 const TOUR = [
   {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo'},
-  {v: 'front', m: 'manejo', d: 22, h: '2 · Manejar', s: 'Módulos → motor → ruedas'},
-  {v: 'rear', m: null, d: 10, h: '3 · Seguro', s: 'Corte de servicio (MSD), fusible principal y contactores', safe: true}
+  {v: 'rear', m: null, d: 11, h: '2 · Seguro', s: 'Corte de servicio (MSD), fusible principal y contactores', safe: true},
+  {v: 'front', m: 'manejo', d: 22, h: '3 · Manejar', s: 'Módulos → motor → ruedas: la batería completa para el día'}
 ];
-const LV_DRIVE = 0; // drives the full pack down to empty
+const LV_DRIVE = 0.05; // the day stops at 5 % to protect the battery (Ed, 20 Dec 2026)
 // usable capacity not measured yet: 59 kWh (ev-database usable) to 62 kWh (Nissan nominal)
 const PACK_USE = [59, 62];
 // Leaf e+ onboard charger caps AC charging at 6.6 kW: 0-100 % takes about 10 h 45 min (ev-database.org, car 1144)
@@ -1135,10 +1135,10 @@ function safeOn(on) {
     g.renderOrder = 21; o.add(g); safeGlow.push(g); } });
   safeGlow.forEach(g => g.visible = on);
 }
-let tourOn = false, tourT = 0, tourI = -1, tourDone = false;
+let tourOn = false, tourT = 0, tourI = -1, tourDone = false, tourRegen = false;
 const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
 function tourScene(i) {
-  const S = TOUR[i]; tourI = i;
+  const S = TOUR[i]; tourI = i; tourRegen = false;
   document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
   if (!tourUserCam) camTo(S.v, 2.5);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
@@ -1178,20 +1178,33 @@ function tourTick(t) {
     txt = '<span><i>' + fmt1(PACK * lvl) + '</i>kWh en la batería</span><span><i>' + hm((lvl - lvl0) * CHG_FULL_H) + '</i>enchufado</span>'; wheelW = 0;
     note = '<em>cargador del Leaf ' + fmt1(CHG_KW) + ' kW · de 0 a 100 % ≈ ' + hm(CHG_FULL_H) + '</em>';
   } else if (m === 'manejo') {
-    lvl = 1 - (1 - LV_DRIVE) * ez; fillSet(lvl, true);
-    wheelW = Math.min(9, wheelW + dt * 4);
-    const used = (PACK_USE[0] + PACK_USE[1]) / 2 * (1 - lvl); // usable kWh, so 0 % lands on the real range
-    const rng = W => PACK_USE.map(k => Math.round(k * 100 / W) * 10).join('–');
-    txt = '<span><i>' + Math.round(used * 1000 / WH_REAL) + '</i>km recorridos</span><span><i>≈' + rng(WH_REAL) + '</i>km en uso real</span>';
-    note = '<em>≈' + Math.round(WH_REAL) + ' Wh/km reales (factor ' + Math.round(K_REAL * 100) + ' %: Leaf e+ 346 km EPA vs 474 km con esta fórmula) · a ' + CAR.kmh + ' km/h constante ≈' + rng(WH_KM) + ' km · 3.000 kg · ' + PACK_USE.join('–') + ' kWh útiles (sin medir)</em>';
+    // drive with braking: every P s the car brakes for R s and the motor charges the battery (regen, green)
+    const D = TOUR[i].d - FLOW_HOLD, P = 6, R = 1.8, nR = Math.floor((D - 1) / P), BUMP = 0.006; // BUMP: illustrative % back per stop
+    const k = Math.floor(e / P), ph = e - k * P, inR = e < D && k < nR && ph > P - R;
+    const done = Math.min(nR, k) + (inR ? (ph - (P - R)) / R : 0);           // braking stops done so far
+    const drv = Math.min(e, D) - Math.min(nR, k) * R - (inR ? ph - (P - R) : 0), Dd = D - nR * R;
+    const fd = Math.max(0, Math.min(1, drv / Dd));
+    lvl = 1 - ((1 - LV_DRIVE) + nR * BUMP) * fd + BUMP * done;              // still ends at the 5 % cut
+    if (inR !== tourRegen) {
+      tourRegen = inR; flowMode = inR ? 'regen' : 'manejo'; flowT0 = inR ? nowT : nowT - 20000; flowDur = inR ? 0.8 : 5; flowShow();
+      document.getElementById('tourS').textContent = inR ? 'Frenando: el motor frena el carro y carga la batería (regeneración)' : TOUR[i].s;
+    }
+    fillSet(lvl, !inR);
+    wheelW = inR ? Math.max(3, wheelW - dt * 5) : Math.min(9, wheelW + dt * 4);
+    const rng = W => PACK_USE.map(k => Math.round(k * (1 - LV_DRIVE) * 100 / W) * 10).join('–'); // range down to the 5 % cut
+    const kmEnd = (PACK_USE[0] + PACK_USE[1]) / 2 * (1 - LV_DRIVE) * 1000 / WH_REAL;
+    txt = '<span><i>' + Math.round(kmEnd * (drv + done * R * 0.5) / (Dd + nR * R * 0.5)) + '</i>km recorridos</span><span><i>≈' + rng(WH_REAL) + '</i>km hasta el 5 %</span>';
+    note = '<em>≈' + Math.round(WH_REAL) + ' Wh/km reales (factor ' + Math.round(K_REAL * 100) + ' %: Leaf e+ 346 km EPA vs 474 km con esta fórmula) · a ' + CAR.kmh + ' km/h constante ≈' + rng(WH_KM) + ' km · 3.000 kg · ' + PACK_USE.join('–') + ' kWh útiles (sin medir) · se para al 5 % para cuidar la batería</em>';
   } else {
-    fillSet(LV_DRIVE, false); wheelW = Math.max(0, wheelW - dt * 3);
-    lvl = LV_DRIVE; txt = '<span><i>1</i>tirón al MSD corta el alto voltaje</span>';
+    // right after charging: the pack is full, and pulling the MSD does not take any of it
+    fillSet(1, false); wheelW = Math.max(0, wheelW - dt * 3);
+    lvl = 1; txt = '<span><i>≈220 V</i>caja C (61 en serie)</span><span><i>≈130 V</i>caja A (35 en serie)</span>';
+    note = '<em>Quitar el MSD no gasta batería: la energía queda en los módulos. Solo abre el enlace entre C y A, y no pasa corriente al motor, al cargador ni a los cables.<br>Dentro de cada caja sigue el alto voltaje (≈350 V ÷ 96 = 3,65 V por grupo, estimado).</em>';
     safeGlow.forEach(g => { g.material.opacity = 0.55 + 0.45 * Math.sin(t / 160); g.scale.setScalar(1.12); });
   }
   cityTick(dt, m === 'manejo');
   wheelTick(dt);
-  tourPct.style.color = m === 'manejo' ? '#ff8a1a' : m ? '#3cff7a' : '#4aa3ff';
+  tourPct.style.color = m === 'manejo' && !tourRegen ? '#ff8a1a' : m ? '#3cff7a' : '#4aa3ff';
   tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : 'MSD') + '<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
