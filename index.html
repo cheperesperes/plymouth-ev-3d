@@ -403,12 +403,13 @@ const SOLID = ['bateria_a', 'bateria_c', 'cables', 'carga', 'motor', 'inversor',
 // 5 % per press: 0 % to 95 % see-through; always opens solid
 const OP_STEPS = Array.from({length: 20}, (_, i) => +(1 - i * 0.05).toFixed(2));
 let opI = 0;
-const gOp = () => OP_STEPS[opI];
+let tourOp = null; // tour: body see-through follows the battery (Ed, 20 Dec 2026)
+const gOp = () => tourOp === null ? OP_STEPS[opI] : tourOp;
 const opUp = document.getElementById('opUp'), opDn = document.getElementById('opDn'), opVal = document.getElementById('opVal');
 function matOp(m, op) {
   const u = m.userData;
   if (u.op0 === undefined) { u.op0 = m.opacity; u.tr0 = m.transparent; u.dw0 = m.depthWrite; }
-  m.opacity = u.op0 * op; m.transparent = u.tr0 || op < 1; m.depthWrite = op < 1 ? false : u.dw0; m.needsUpdate = true;
+  m.opacity = u.op0 * op; m.transparent = u.tr0 || op < 1; m.depthWrite = op < (tourOp === null ? 1 : 0.75) ? false : u.dw0; // tour: a light fade still hides the inside, so it opens gradually m.needsUpdate = true;
 }
 function applyOp() {
   const op = gOp();
@@ -939,13 +940,7 @@ function cityBuild() {
   // street: car in the right lane, centre line on its left (+y in car mm = -Z here)
   add(new THREE.BoxGeometry(CITY_L, 0.02, 8), new THREE.MeshBasicMaterial({color: 0x101417}), 0, g0 - 0.01, -1.6);
   [-5.9, 2.9].forEach(z => add(new THREE.BoxGeometry(CITY_L, 0.16, z > 0 ? 1.0 : 1.8), new THREE.MeshBasicMaterial({color: 0x161b1f}), 0, g0 + 0.07, z));
-  // the seawall, the sea behind it and lamps along the wall
-  add(new THREE.BoxGeometry(CITY_L, 0.85, 0.7), new THREE.MeshBasicMaterial({color: 0x3a3c39}), 0, g0 + 0.42, 3.75);
-  add(new THREE.BoxGeometry(CITY_L, 0.06, 0.8), new THREE.MeshBasicMaterial({color: 0x4a4c48}), 0, g0 + 0.88, 3.75);
-  add(new THREE.PlaneGeometry(CITY_L, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x0b2233}), 0, g0 - 0.6, 24.1);
-  const pole = new THREE.MeshBasicMaterial({color: 0x2a2f33}), lamp = new THREE.MeshBasicMaterial({color: 0xffd9a0, toneMapped: false});
-  for (let i = 0; i < CITY_L / 18; i++) { const x = -CITY_L / 2 + i * 18;
-    cityItems.push(add(new THREE.BoxGeometry(0.12, 4.5, 0.12), pole, x, g0 + 2.25, 3.75), add(new THREE.SphereGeometry(0.22, 10, 8), lamp, x, g0 + 4.6, 3.75)); }
+  // street only: no seawall, sea, lamps or buildings (Ed, 20 Dec 2026)
   const dash = new THREE.MeshBasicMaterial({color: 0x6f746f}), win = new THREE.MeshBasicMaterial({color: 0xffc96b, toneMapped: false}), dark = new THREE.MeshBasicMaterial({color: 0x1a2328}); // night street
   for (let i = 0; i < CITY_L / 6; i++) cityItems.push(add(new THREE.BoxGeometry(3, 0.012, 0.14), dash, -CITY_L / 2 + i * 6, g0 + 0.008, -1.8));
   const cols = [0x3a3226, 0x3a2828, 0x22363f, 0x2a392e, 0x37322b, 0x322939, 0x3d301e]; // Malecón pastels at night
@@ -968,6 +963,28 @@ function cityBuild() {
   });
   cityItems.forEach(o => o.userData.x0 = o.position.x);
   const seen = new Set(); city.traverse(o => { if (o.material && !seen.has(o.material)) { seen.add(o.material); o.material.color.convertSRGBToLinear(); } }); // hex colours are sRGB
+}
+// the hood is saved opened 55 deg about its rear hinge; the tour swings it shut for the drive
+let hood = null, hoodA = 0;
+function hoodTick(dt, shut) {
+  const goal = shut ? 55 * Math.PI / 180 : 0;
+  if (!hood && !goal) return;
+  if (!hood) {
+    let h = null; carRoot.traverse(o => { if (!h && o.isMesh && o.userData.part === 'capo') h = o; });
+    if (!h) return;
+    h.updateWorldMatrix(true, false); h.parent.updateWorldMatrix(true, false);
+    const p = h.geometry.attributes.position, v = new THREE.Vector3(); let best = null, bs = -1e9;
+    for (let i = 0; i < p.count; i += 7) { v.fromBufferAttribute(p, i).applyMatrix4(h.matrixWorld); const sc = v.x - 0.3 * v.y; if (sc > bs) { bs = sc; best = v.clone(); } } // rear, low edge = hinge
+    const inv = h.parent.matrixWorld.clone().invert();
+    hood = {h, M0: h.matrix.clone(), hl: best.applyMatrix4(inv), ax: new THREE.Vector3(0, 0, 1).transformDirection(inv)};
+  }
+  if (hoodA === goal) return;
+  hoodA = goal > hoodA ? Math.min(goal, hoodA + dt * 1.2) : Math.max(goal, hoodA - dt * 1.2); // about 0.8 s
+  const {h, M0, hl, ax} = hood;
+  if (!hoodA) { h.matrix.copy(M0); h.matrix.decompose(h.position, h.quaternion, h.scale); h.matrixAutoUpdate = true; return; }
+  h.matrixAutoUpdate = false;
+  h.matrix.makeTranslation(hl.x, hl.y, hl.z).multiply(new THREE.Matrix4().makeRotationAxis(ax, hoodA)).multiply(new THREE.Matrix4().makeTranslation(-hl.x, -hl.y, -hl.z)).multiply(M0);
+  h.matrixWorldNeedsUpdate = true;
 }
 function cityTick(dt, on) {
   if (!city) { if (!on) return; cityBuild(); }
@@ -1159,6 +1176,8 @@ function tourStop() {
   if (station) station.visible = false;
   if (city) city.visible = false;
   safeOn(false); setRear(false); scene.fog = null;
+  tourOp = null; applyOp(); // back to the user's own transparency setting
+  hoodTick(10, false); // hood open again, as in the model
   flowDur = 0; flowSet(false); if (fills) fillSet(0); wheelW = 0;
 }
 function tourTick(t) {
@@ -1202,13 +1221,16 @@ function tourTick(t) {
     note = '<em>Quitar el tapón de corte no gasta batería: la energía queda en los módulos. Solo abre el enlace entre C y A, y no pasa corriente al motor, al cargador ni a los cables.<br>Dentro de cada caja sigue el alto voltaje (≈350 V ÷ 96 = 3,65 V por grupo, estimado).</em>';
     safeGlow.forEach(g => { g.material.opacity = 0.55 + 0.45 * Math.sin(t / 160); g.scale.setScalar(1.12); });
   }
-  cityTick(dt, m === 'manejo');
+  cityTick(dt, m === 'manejo'); hoodTick(dt, m === 'manejo'); // hood shut while driving (Ed, 20 Dec 2026)
   wheelTick(dt);
   tourPct.style.color = m === 'manejo' && !tourRegen ? '#ff8a1a' : m ? '#3cff7a' : '#4aa3ff';
+  // charging fades the body so only battery, motor and wiring show; driving brings it back, mirror image
+  const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.8))) * 50) / 50; // solid up to 10 %, 85 % see-through from 90 %; 2 % steps so it doesn't rebuild every frame
+  if (want !== tourOp) { tourOp = want; applyOp(); }
   tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : 'Corte') + '<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
-window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }}; // read-only, for checks
+window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }, get car() { return carRoot; }, get cam() { return cam; }}; // read-only, for checks
 document.getElementById('tourAgain').addEventListener('click', e => { e.stopPropagation(); tourStart(); });
 document.getElementById('tourTech').addEventListener('click', e => {
   e.stopPropagation(); tourStop(); flowMode = 'carga'; schOn = true; flowSet(true);
