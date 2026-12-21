@@ -51,7 +51,20 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #now button{width:44px;padding:0;justify-content:center;font-size:18px}
 #partsBtn[aria-expanded=true]{background:var(--sky);border-color:var(--sky);color:#fff}
 #asm{display:grid;gap:6px}
-#sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}#sch .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}#sch .h span{flex:1}#sch .h button{width:26px;height:26px;font-size:12px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
+#sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}
+/* step list (Ed, 20 Dec 2026): numbered, top to bottom, each step lights as the current reaches it */
+#sch{width:min(calc(100vw - 24px),340px);padding:10px 12px}
+#sch .h{font-size:15px}
+#schLead{margin:6px 0 8px;font-size:13px;line-height:1.35;opacity:.85}
+#schList{list-style:none;margin:0;padding:0;position:relative}
+#schList li{display:grid;grid-template-columns:26px 1fr;column-gap:10px;align-items:center;padding:5px 0;position:relative;opacity:.38;transition:opacity .3s}
+#schList li:not(:last-child)::after{content:'';position:absolute;left:12px;top:30px;bottom:-6px;width:2px;background:rgba(255,255,255,.2)}
+#schList li i{grid-row:span 2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 system-ui;font-style:normal;border:2px solid rgba(255,255,255,.4)}
+#schList li b{font-size:14px}#schList li small{font-size:12px;opacity:.8}
+#schList li.on{opacity:1}#schList li.on i{background:var(--sc);border-color:var(--sc);color:#0b1117;box-shadow:0 0 10px var(--sc)}
+#schList li.on:not(:last-child)::after{background:var(--sc)}
+#schList li.now b{color:var(--sc)}
+#schEnd{margin:6px 0 0;font-size:12px;opacity:0;transition:opacity .3s}#schEnd.on{opacity:.85}#sch .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}#sch .h span{flex:1}#sch .h button{width:26px;height:26px;font-size:12px;padding:0;justify-content:center}#sch svg{width:100%;height:auto;display:block}#sch text{font:600 12px system-ui,sans-serif;fill:#fff;text-anchor:middle}#sch .sm{font-size:10px;font-weight:400;fill:#aeb9c2}
 body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuBtn,body.tour #helpBtn,body.tour #hint,body.tour #sch{display:none!important}
 #tour{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:8;pointer-events:none;padding:0 14px;text-align:center;color:#fff}#tour[hidden]{display:none}
 #tour .pct{font:800 44px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 10px rgba(60,255,122,.6)}#tour .pct small{display:flex;gap:22px;justify-content:center;font-size:11px;font-weight:500;color:#cfd8de;text-shadow:none;margin-top:8px}#tour .pct small i{font-style:normal;display:block;font-size:20px;font-weight:800;color:#fff}#tour .pct em{display:block;font:400 10px/1.3 system-ui,sans-serif;font-style:normal;color:#8f9ba5;text-shadow:none;margin-top:6px}
@@ -202,7 +215,7 @@ body.parts #zoom,body.parts #opac{display:none}
 </div>
 <div id="mtip" hidden>Toca el primer punto</div>
 <div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
-<div id="sch" hidden><div class="h"><span id="schT"></span><button id="schX" aria-label="Cerrar el esquema">✕</button></div><svg id="schSvg" viewBox="-18 0 396 262" role="img" aria-label="Esquema del flujo de energía"></svg></div>
+<div id="sch" hidden><div class="h"><span id="schT"></span><button id="schX" aria-label="Cerrar el esquema">✕</button></div><p id="schLead"></p><ol id="schList" aria-label="Paso a paso de la corriente"></ol><p id="schEnd"></p></div>
 <div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain">▶ Ver otra vez</button><button id="tourTech">Ver detalles técnicos</button></div><div class="tip" id="tourTip">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido">✕ Salir</button></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
@@ -1109,30 +1122,34 @@ document.getElementById('flowExit').addEventListener('click', () => flowSet(fals
 flowBox.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { flowMode = b.dataset.fm; flowShow(); }));
 // simple diagram: one glowing line runs from start to finish, then again
 const SCH = {
-  carga: {t: '🔌 Cargando', c: '#3cff7a', n: [[180, 30, 'Enchufe J1772', 'tapa de gasolina'], [180, 104, 'PDM: cargador', 'AC → DC'], [320, 104, 'J/B (+)', 'contactor y fusible'], [320, 226, 'Caja C', '11 módulos'], [180, 226, 'Corte de seguridad', 'tapón que se quita a mano'], [40, 226, 'Caja A', '5 módulos'], [40, 104, 'J/B (−)', 'regresa'], [180, 104]]},
-  manejo: {t: '🚗 Manejando', c: '#ff8a1a', n: [[320, 226, 'Caja C', '11 módulos'], [320, 104, 'J/B (+)', 'fusible y contactor'], [180, 104, 'Inversor', 'DC → AC 3 fases'], [180, 30, 'Motor Leaf', 'mueve el carro'], [180, 104], [40, 104, 'J/B (−)', ''], [40, 226, 'Caja A', '5 módulos'], [180, 226, 'Corte de seguridad', 'tapón que se quita a mano'], [320, 226]]}
+  carga: {t: '🔌 Cargando', c: '#3cff7a',
+    lead: 'La corriente de la casa entra por el enchufe, el cargador la cambia a DC y llena las dos cajas de baterías.',
+    n: [['Enchufe J1772', 'en la tapa de gasolina: entra la corriente de la casa (AC)'], ['PDM: cargador', 'cambia AC → DC'], ['J/B (+)', 'contactor y fusible'],
+        ['Caja C', '11 módulos se llenan'], ['Corte de seguridad', 'tapón que une las dos cajas'], ['Caja A', '5 módulos se llenan'], ['J/B (−)', 'la corriente regresa al cargador']],
+    end: '↺ Circuito cerrado: sigue así hasta llenar la batería.'},
+  manejo: {t: '🚗 Manejando', c: '#ff8a1a',
+    lead: 'La energía sale de las cajas, el inversor la cambia a AC y el motor mueve las ruedas.',
+    n: [['Caja C', '11 módulos dan la energía'], ['J/B (+)', 'fusible y contactor'], ['Inversor', 'cambia DC → AC de 3 fases'], ['Motor Leaf', 'mueve el carro'],
+        ['J/B (−)', 'la corriente regresa'], ['Caja A', '5 módulos'], ['Corte de seguridad', 'tapón que une las dos cajas: de vuelta a la caja C']],
+    end: '↺ Circuito cerrado: si se quita el tapón, todo se apaga.'}
 };
-let schOn = false, schLen = 0;
-const schBox = document.getElementById('sch'), schSvg = document.getElementById('schSvg'), schBtn = document.getElementById('schBtn');
+let schOn = false, schStep = -1;
+const schBox = document.getElementById('sch'), schList = document.getElementById('schList'), schBtn = document.getElementById('schBtn');
 function schDraw() {
   schBox.hidden = !(flowOn && schOn); schBtn.setAttribute('aria-pressed', schOn);
   const S = SCH[flowMode] || SCH.carga; document.getElementById('schT').textContent = S.t;
-  const d = 'M' + S.n.map(p => p[0] + ' ' + p[1]).join(' L');
-  let h = `<path d="${d}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6" stroke-linejoin="round"/>` +
-    `<path id="schRun" d="${d}" fill="none" stroke="${S.c}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${S.c})"/>`;
-  S.n.forEach(p => { if (!p[2]) return;
-    h += `<rect x="${p[0] - 54}" y="${p[1] - 19}" width="108" height="38" rx="9" fill="#18232c" stroke="rgba(255,255,255,.35)"/>` +
-      `<text x="${p[0]}" y="${p[1] - 2}">${p[2]}</text><text class="sm" x="${p[0]}" y="${p[1] + 12}">${p[3]}</text>`; });
-  schSvg.innerHTML = h;
-  const run = document.getElementById('schRun'); schLen = run.getTotalLength(); run.style.strokeDasharray = schLen;
+  schBox.style.setProperty('--sc', S.c);
+  document.getElementById('schLead').textContent = S.lead; document.getElementById('schEnd').textContent = S.end;
+  schList.innerHTML = S.n.map((p, i) => `<li><i>${i + 1}</i><b>${p[0]}</b><small>${p[1]}</small></li>`).join('');
+  schStep = -1;
 }
 function schTick(t) {
   if (schBox.hidden) return;
-  const run = document.getElementById('schRun'); if (!run) return;
-  // a short neon segment travels the loop; behind it the line clears
-  const seg = schLen * 0.06, dur = 4.5, hold = 0.6, tt = (t / 1000) % (dur + hold);
-  const head = (schLen + seg) * Math.min(1, tt / dur);
-  run.style.strokeDasharray = seg + ' ' + (schLen + seg); run.style.strokeDashoffset = seg - head;
+  // the current reaches one step every 1.1 s; at the end the loop closes, then it starts again
+  const items = schList.children, n = items.length, per = 1.1, tt = (t / 1000) % (n * per + 2.5), k = Math.min(n, Math.floor(tt / per));
+  if (k === schStep) return; schStep = k;
+  [...items].forEach((li, i) => { li.classList.toggle('on', i <= k); li.classList.toggle('now', i === k); });
+  document.getElementById('schEnd').classList.toggle('on', k >= n);
 }
 schBtn.addEventListener('click', () => { schOn = !schOn; schDraw(); });
 document.getElementById('schX').addEventListener('click', () => { schOn = false; schDraw(); });
