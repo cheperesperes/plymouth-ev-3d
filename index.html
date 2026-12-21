@@ -120,6 +120,31 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
 #load div{width:min(320px,70vw);text-align:center;font-size:14px}
 #load i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
 #load i s{display:block;height:100%;width:0;background:var(--sky);text-decoration:none}
+/* menu: grouped sections, phone first */
+#bar{max-height:min(64vh,560px);overflow-y:auto;overscroll-behavior:contain}
+.sec{display:grid;gap:6px}
+.sec .lbl{display:block;font-size:12px;font-weight:600;opacity:.7;padding:4px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.learn{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+@media(min-width:620px){.learn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.learn button{width:100%;border-radius:12px;min-height:56px;padding:8px 12px;text-align:left;justify-content:flex-start;gap:12px;white-space:normal}
+.learn button i{font-style:normal;font-size:20px;width:24px;text-align:center;flex:none}
+.learn button span{display:grid;gap:3px}
+.learn button b{font-size:15px}
+.learn button small{font-size:12px;font-weight:400;opacity:.75;line-height:1.25}
+#zoom button{flex-direction:column;gap:2px;width:60px;height:56px;font-size:21px;line-height:1}
+#zoom button[hidden],#opac[hidden]{display:none}
+#zoom button small{font-size:10px;font-weight:600;letter-spacing:0;line-height:1}
+#opac{gap:2px;padding:6px 6px 4px;border-radius:18px}
+#opac .cap{font-size:11px;font-weight:600;opacity:.75}
+#opac .r{display:flex;align-items:center;gap:4px}
+#opac b{font-size:15px;min-width:42px}
+@media(max-width:600px){body:not(.min):not(.keep) #zoom,body:not(.min):not(.keep) #opac{display:none}}
+body.parts #bar .sec{display:none}
+body.parts:not(.keep) #bar{display:none}
+body.parts #sheet{bottom:calc(env(safe-area-inset-bottom) + 12px);max-height:72vh}
+body.parts #zoom,body.parts #opac{display:none}
+#sheet .back{margin:4px 0 2px}
 #hint{position:fixed;right:18px;top:calc(env(safe-area-inset-top) + 16px);font-size:13px;opacity:.7;text-align:right;max-width:20ch;pointer-events:none}
 @media(max-width:600px){#hint{display:none}header{padding:calc(env(safe-area-inset-top) + 12px) 120px 10px 14px;background:linear-gradient(var(--bg) 70%,transparent)}header h1{font-size:19px}header p{display:none}}
 </style>
@@ -152,8 +177,8 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover<br>? para ayuda</div>
-<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂</button><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥</button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏</button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐</button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽</button></div>
-<div id="opac" role="group" aria-label="Transparencia de todo el carro"><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button><b id="opVal" aria-live="polite"><small>Transp.</small>0%</b><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button></div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂<small>Inicio</small></button><button id="zin" aria-label="Acercar">+<small>Acercar</small></button><button id="zout" aria-label="Alejar">−<small>Alejar</small></button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥<small>Mover</small></button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏<small>Medir</small></button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐<small>Por dentro</small></button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽<small>Visor VR</small></button></div>
+<div id="opac" role="group" aria-label="Transparencia de todo el carro"><small class="cap">Transparencia</small><div class="r"><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button><b id="opVal" aria-live="polite">0 %</b><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button></div></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
   <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir">Listo</button></div>
   <ul id="mpList"></ul>
@@ -170,22 +195,18 @@ body.measuring #opac{bottom:calc(env(safe-area-inset-bottom) + 38vh + 24px)}
   <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
   <div id="cutRow" hidden><span>✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor">🔍 De cerca</button></div>
   <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false">🚗 Manejando</button><button id="schBtn" aria-pressed="false">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
-  <div class="row" id="views">
-    <span class="lbl">Vista</span>
-    <button id="tourBtn">▶ Así funciona</button>
-    <button id="partsBtn" aria-expanded="false">☰ Piezas</button>
-    <button id="spin" aria-pressed="false">Giro 360°</button>
-    <button data-v="front">Frente ¾</button>
-    <button data-v="side">Lado</button>
-    <button data-v="rear">Atrás ¾</button>
-    <button data-v="top">Arriba</button>
-    <button data-v="under">Abajo</button>
-    <button data-v="bay">Motor</button>
-    <button data-v="inside">Dentro</button>
-    <button id="asmBtn" aria-pressed="false">⚙ Ensamblaje</button>
-    <button id="flowBtn" aria-pressed="false">⚡ Energía</button>
+  <div class="sec" id="views">
+    <span class="lbl">Aprender</span>
+    <div class="learn">
+      <button id="tourBtn"><i>▶</i><span><b>Así funciona</b><small>Recorrido de 1 minuto: cargar, manejar, seguridad</small></span></button>
+      <button id="flowBtn" aria-pressed="false"><i>⚡</i><span><b>Energía</b><small>Cómo pasa la corriente por cada pieza</small></span></button>
+      <button id="asmBtn" aria-pressed="false"><i>⚙</i><span><b>Ensamblaje</b><small>Cómo se arma, paso a paso</small></span></button>
+      <button id="partsBtn" aria-expanded="false"><i>☰</i><span><b>Piezas</b><small>Lista de piezas: toca una para verla sola</small></span></button>
+    </div>
+    <span class="lbl">Ver desde</span>
+    <div class="chips"><button data-v="front">Frente</button><button data-v="side">Lado</button><button data-v="rear">Atrás</button><button data-v="top">Arriba</button><button data-v="under">Abajo</button><button data-v="bay">Motor</button><button data-v="inside">Dentro</button><button id="spin" aria-pressed="false">Girar 360°</button></div>
   </div>
-  <div class="row" id="layers"><span class="lbl">Mostrar</span></div>
+  <div class="sec"><span class="lbl">Mostrar</span><div class="chips" id="layers"></div></div>
 </nav>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -204,7 +225,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.autoRotate = false; ctl.autoRotateSpeed = 1.2;
-ctl.maxPolarAngle = Math.PI * 0.49; /* the view never goes under the car */ ctl.minDistance = 0.02; ctl.maxDistance = 25;
+ctl.maxPolarAngle = Math.PI; ctl.minDistance = 0.02; ctl.maxDistance = 25;
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
@@ -300,7 +321,7 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--barh', ba
 function menu(on) {
   document.body.classList.toggle('min', !on); menuBtn.setAttribute('aria-expanded', on);
   menuBtn.textContent = on ? '✕ Ocultar' : '☰ Menú';
-  if (!on) { sheet.hidden = true; partsBtn.setAttribute('aria-expanded', false); }
+  if (!on) setSheet(false);
 }
 menuBtn.addEventListener('click', () => menu(document.body.classList.contains('min')));
 
@@ -357,20 +378,22 @@ const sheet = document.getElementById('sheet'), partsBtn = document.getElementBy
 const nowBox = document.getElementById('now'), nowName = document.getElementById('nowName');
 function buildSheet() {
   list = PARTS.filter(p => byPart[p[0]]);
-  sheet.innerHTML = LAYERS.map(l => {
+  sheet.innerHTML = '<button class="back">◀ Volver al menú</button>' + LAYERS.map(l => {
     const items = list.filter(p => p[2] === l.k);
     if (!items.length) return '';
     return `<h2 style="--c:${l.c}"><span></span>${l.t}</h2><div class="grid">` +
       items.map(p => `<button data-p="${p[0]}">${p[1]}</button>`).join('') + '</div>';
   }).join('');
 }
-partsBtn.addEventListener('click', () => {
-  const open = sheet.hidden; sheet.hidden = !open; partsBtn.setAttribute('aria-expanded', open);
-});
+function setSheet(open) { // the parts list takes the menu's place on screen
+  sheet.hidden = !open; partsBtn.setAttribute('aria-expanded', open); document.body.classList.toggle('parts', open);
+}
+partsBtn.addEventListener('click', () => setSheet(sheet.hidden));
 sheet.addEventListener('click', e => {
+  if (e.target.closest('.back')) return setSheet(false);
   const b = e.target.closest('button[data-p]'); if (!b) return;
   focus(list.findIndex(p => p[0] === b.dataset.p));
-  sheet.hidden = true; partsBtn.setAttribute('aria-expanded', false);
+  setSheet(false);
 });
 // global transparency: + / − change how see-through the whole car is; the picked part stays solid
 // what is actually built into the car stays solid; everything else follows + / −
@@ -391,7 +414,7 @@ function applyOp() {
   if (cur >= 0) Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
     if (k !== list[cur][0]) o.material = op < 1 ? o.userData.orig : ghost;
   }));
-  opVal.innerHTML = `<small>Transp.</small>${Math.round((1 - op) * 100)}%`;
+  opVal.textContent = Math.round((1 - op) * 100) + ' %';
   opUp.disabled = opI >= OP_STEPS.length - 1; opDn.disabled = opI <= 0;
 }
 function stepOp(d) { opI = Math.min(OP_STEPS.length - 1, Math.max(0, opI + d)); applyOp(); }
@@ -500,7 +523,7 @@ function asmApply(v) {
 function asmEnter() {
   document.body.classList.add('keep');
   asmOn = true; asm.hidden = false; nowBox.hidden = true; asmBtn.setAttribute('aria-pressed', true);
-  sheet.hidden = true; spin(false);
+  setSheet(false); spin(false);
   const keep = new Set(STEPS.flatMap(s => s.k));
   Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
     o.material = o.userData.orig; o.visible = keep.has(k); if (o.userData.ro0 !== undefined) o.renderOrder = o.userData.ro0;
@@ -679,6 +702,12 @@ function onModel(g) {
   const root = g.scene; carRoot = root;
   root.traverse(o => {
     if (!o.isMesh) return;
+    const gq = o.geometry, q = gq.userData.q, pa = gq.attributes.position;
+    if (q && !(pa.array instanceof Float32Array)) { // int16 positions -> metres
+      const f = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) { f[i * 3] = pa.getX(i) * q[0] + q[3]; f[i * 3 + 1] = pa.getY(i) * q[1] + q[4]; f[i * 3 + 2] = pa.getZ(i) * q[2] + q[5]; }
+      gq.setAttribute('position', new THREE.BufferAttribute(f, 3)); gq.computeBoundingBox(); gq.computeBoundingSphere();
+    }
     o.geometry.computeVertexNormals();
     const grp = (o.userData && o.userData.group) || (o.parent && o.parent.userData && o.parent.userData.group) || 'Chassis';
     (groups[grp] = groups[grp] || []).push(o);
@@ -713,11 +742,42 @@ function onModel(g) {
   go('front'); spin(false); // opens still, nothing running
   document.getElementById('load').remove();
   loadM();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // keeps a copy for use without internet
   if (/asi/.test(location.hash)) tourStart();
   else if (/energia|manejo/.test(location.hash)) { if (/manejo/.test(location.hash)) flowMode = 'manejo'; flowSet(true); spin(false); go('rear'); }
 }
 const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
+// packed model: gzip GLB, positions and indices stored as byte planes of zigzag deltas (unpacked here)
+const MODEL = 'car-dbd1161c.bin', MODEL_SIZE = 5898252;
+function unpack(buf) {
+  const dv = new DataView(buf), jl = dv.getUint32(12, true);
+  const gl = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 28 + jl;
+  gl.bufferViews.forEach(v => {
+    const k = v.extras && v.extras.enc; if (!k) return;
+    const n = v.byteLength / (2 * k), src = new Uint8Array(buf, bin + (v.byteOffset || 0), v.byteLength).slice();
+    const out = new Uint16Array(buf, bin + (v.byteOffset || 0), n * k), last = new Int32Array(k);
+    for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) {
+      const z = src[(2 * c) * n + i] | (src[(2 * c + 1) * n + i] << 8);
+      last[c] = (last[c] + ((z >>> 1) ^ -(z & 1))) & 0xFFFF; out[i * k + c] = last[c];
+    }
+  });
+  return buf;
+}
+async function loadPacked() {
+  const r = await fetch(MODEL); if (!r.ok) throw 0;
+  const rd = r.body.getReader(); let got = 0;
+  const counted = new ReadableStream({async pull(c) {
+    const {done, value} = await rd.read(); if (done) return c.close();
+    got += value.length; c.enqueue(value);
+    lt.textContent = `Cargando el carro… ${(got / 1e6).toFixed(1)} de ${(MODEL_SIZE / 1e6).toFixed(1)} MB`;
+    lp.style.width = Math.min(100, 100 * got / MODEL_SIZE) + '%';
+  }});
+  const buf = await new Response(counted.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  lt.textContent = 'Armando el modelo 3D…';
+  new THREE.GLTFLoader().parse(unpack(buf), '', onModel, fail);
+}
 (async () => {
+  if ('DecompressionStream' in window) { try { return await loadPacked(); } catch (e) {} }
   try {
     const r = await fetch('car.json');
     const total = Math.max(+r.headers.get('content-length') || 0, 22580000); // server may send it gzipped: count against the real size
