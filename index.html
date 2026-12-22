@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Plymouth 1955 eléctrico en 3D</title>
 <meta name="claude:search" content="Visor 3D interactivo de un Plymouth Suburban 1955 convertido a eléctrico con motor Nissan Leaf. Se gira, se acerca y se mueve el carro con el dedo o el ratón, con giro de 360 grados, vistas predefinidas y capas de carrocería, cristales, interior, chasis y tren motriz que se encienden y apagan. Modelo a pantalla completa con una barra de controles, como un configurador de autos.">
 <style>
@@ -10,7 +10,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* phones: always the dark theme (better contrast for the 3D car, the glowing batteries and the white tour numbers) */@media(max-width:600px){:root:not([data-theme=light]){color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation}button,a,input,label{touch-action:manipulation}/* no double-tap page zoom on phones */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,sans-serif;overflow:hidden}
 #view{position:fixed;inset:0;touch-action:none}
 canvas{display:block;width:100%;height:100%}
@@ -1518,6 +1518,9 @@ function flowTick(t) {
 }
 renderer.setAnimationLoop(t => { quality(t || 0); asmTick(t || 0); flowTick(t || 0); ctl.update(); placeLabels(); renderer.render(scene, cam); });
 }
+</script>
+<script>/* iPhone Safari: quick taps on + / - and pinches outside the 3D view must not zoom the whole page */
+['gesturestart','gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 </script>
 </body>
 </html>
