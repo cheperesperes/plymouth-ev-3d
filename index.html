@@ -1461,7 +1461,7 @@ function tourTick(t) {
   const pc = m === 'manejo' ? tourCol : m ? '#3cff7a' : '#4aa3ff';
   tourPct.style.color = pc; tourPct.style.textShadow = '0 0 10px ' + pc + '99';
   // charging fades the body so only battery, motor and wiring show; driving brings it back, mirror image
-  const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.8))) * 50) / 50; // solid up to 10 %, 85 % see-through from 90 %; 2 % steps so it doesn't rebuild every frame
+  const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.25))) * 50) / 50; // solid up to 10 %, 85 % see-through from 35 % (faster, Ed 22 Dec 2026); 2 % steps so it doesn't rebuild every frame
   if (want !== tourOp) { tourOp = want; applyOp(); }
   tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : T('Corte', 'Cut-off')) + '<small>' + txt + '</small>' + note;
 }
