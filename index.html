@@ -78,7 +78,7 @@ body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuB
 /* while the assembly runs: only its player stays, so the build is in view (Ed, 20 Dec 2026) */
 body.asm #bar>:not(#asm){display:none!important}body.asm header,body.asm #hint{display:none}
 #asm .top{display:flex;align-items:center;gap:8px}
-#asm b{flex:1;font-size:15px;line-height:1.25}
+#asm b{flex:1;font-size:15px;line-height:1.25}#asmNote{margin:0;font-size:13px;line-height:1.35;color:#cfd8de}#asmNote[hidden]{display:none}
 #asm input{width:100%;height:32px;accent-color:var(--red)}
 #asmBtn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 #pan{font-size:24px}
@@ -222,7 +222,7 @@ body.parts #zoom,body.parts #opac{display:none}
 <div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain" data-en="▶ Watch again">▶ Ver otra vez</button><button id="tourTech" data-en="See technical details">Ver detalles técnicos</button></div><div class="tip" id="tourTip" data-en="Drag to rotate the car">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido" data-en="✕ Exit">✕ Salir</button></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
-  <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div>
+  <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div><p id="asmNote" hidden></p>
     <input id="asmRange" type="range" min="0" max="9" step="0.01" value="0" aria-label="Avance del ensamblaje"></div>
   <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
   <div id="cutRow" hidden><span data-en="✂ Cut">✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor" data-en="🔍 Close up">🔍 De cerca</button></div>
@@ -392,7 +392,7 @@ let idleT = 0;
 function wake() {
   document.body.classList.remove('idle'); clearTimeout(idleT);
   idleT = setTimeout(() => { // stay visible while a list, pop-up or measuring is open
-    if (sheet.hidden && viewsBox.hidden && !document.body.classList.contains('measuring')) document.body.classList.add('idle');
+    if (sheet.hidden && viewsBox.hidden && !asmFlowOn && !document.body.classList.contains('measuring')) document.body.classList.add('idle');
   }, 4000);
 }
 ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, e => { if (ev !== 'pointermove' || e.pointerType === 'mouse') wake(); }, {passive: true}));
@@ -623,12 +623,34 @@ function asmFlow(on) {
   if (on === asmFlowOn || (!on && !asmFlowOn)) return;
   if (on && typeof flowBuild === 'function' && !flowG) flowBuild();
   if (!flowG) return;
-  asmFlowOn = on; flowOn = on; flowMode = 'manejo'; flowT0 = nowT; flowDur = 5; // whole route grows in 5 s, then keeps pulsing
-  fillBuild(); fillSet(on ? 0.8 : 0, false);
-  if (on) fills.forEach(F => { F.f.material = FILL_O; F.f.userData.edge.material = EDGE_O; });
-  if (on) asmFit(); // fill the screen with the whole build
-  ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = on && k === 'manejo'; if (!on || k !== 'manejo') S.m.visible = false; }));
+  asmFlowOn = on; flowOn = on; asmFlowT0 = nowT; asmPh = '';
+  fillBuild(); if (!on) { fillSet(0); driveTint(null); asmNote.hidden = true; asmStep.style.color = ''; }
+  if (on) { asmFit(); document.body.classList.remove('idle'); } // whole build on screen, explanation shown
+  if (!on) ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = false; S.m.visible = false; }));
   flowSets.lv.forEach(S => { S.ghost.visible = on; if (!on) S.m.visible = false; });
+}
+// built: one charge then one drive (Ed, 22 Dec 2026): green current fills the modules, then orange current empties them
+// (orange → red as the charge drops), with one line saying what is happening
+const ASM_PH = 7, asmNote = document.getElementById('asmNote');
+let asmFlowT0 = 0, asmPh = '';
+function asmFlowTick(t) {
+  if (!asmFlowOn || !fills) return;
+  const e = ((t - asmFlowT0) / 1000) % (2 * ASM_PH), ph = e < ASM_PH ? 'carga' : 'manejo';
+  if (ph !== asmPh) {
+    asmPh = ph; flowMode = ph; flowT0 = t; flowDur = 4;
+    ['carga', 'manejo', 'regen'].forEach(k => flowSets[k].forEach(S => { S.ghost.visible = k === ph; if (k !== ph) S.m.visible = false; }));
+    asmNote.hidden = false;
+    asmNote.textContent = ph === 'carga'
+      ? T('La corriente de la casa entra por el enchufe, el cargador la pasa a DC y los módulos se llenan (verde).', 'House power comes in at the plug, the charger turns it into DC and the modules fill up (green).')
+      : T('Los módulos dan la energía, el inversor la pasa a AC y el motor mueve el carro: la batería baja (naranja → rojo).', 'The modules give their energy, the inverter turns it into AC and the motor moves the car: the battery drops (orange → red).');
+  }
+  const f = Math.min(1, (e % ASM_PH) / (ASM_PH - 1)), ez = f * f * (3 - 2 * f);
+  const lvl = ph === 'carga' ? 0.1 + 0.9 * ez : 1 - 0.9 * ez;
+  fillSet(lvl, false);
+  if (ph === 'carga') driveTint(null);
+  else { driveTint(lvl); fills.forEach(F => { F.f.material = FILL_L; F.f.userData.edge.material = EDGE_L; }); }
+  asmStep.textContent = (ph === 'carga' ? T('🔌 Cargando ', '🔌 Charging ') : T('🚗 Manejando ', '🚗 Driving ')) + Math.round(lvl * 100) + ' %';
+  asmStep.style.color = ph === 'carga' ? '#3cff7a' : '#' + lvlColor(lvl).getHexString();
 }
 function asmEnter() {
   document.body.classList.add('keep', 'asm');
@@ -687,13 +709,14 @@ function asmFollow(v, dt) {
   cam.position.copy(ctl.target).addScaledVector(dir, cur + (dist - cur) * k);
 }
 function asmTick(t) {
+  asmFlowTick(t);
   const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
   if (asmOn && playing) {
     const v = Math.min(STEPS.length, +asmRange.value + dt * 0.55);
-    asmRange.value = v; asmApply(v); asmFollow(v, dt);
+    asmRange.value = v; asmApply(v); asmFollow(v, dt); asmStep.style.color = '';
     if (v >= STEPS.length) { playing = false; asmPlay.textContent = '▶';
       // played to the end: show the current for a moment, then back home (Ed, 22 Dec 2026)
-      clearTimeout(asmHomeT); asmHomeT = setTimeout(() => { if (asmOn && !playing && +asmRange.value >= STEPS.length) goHome(); }, TOUR_HOME_S * 1000); }
+      clearTimeout(asmHomeT); asmHomeT = setTimeout(() => { if (asmOn && !playing && +asmRange.value >= STEPS.length) goHome(); }, (2 * ASM_PH + 1) * 1000); } // one charge + one drive, then home
   }
 }
 // measuring: tap two points on the model; each result can be renamed (tap the text) or deleted (✕)
