@@ -69,8 +69,10 @@ body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuB
 #tour{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:8;pointer-events:none;padding:0 14px;text-align:center;color:#fff}#tour[hidden]{display:none}
 #tour .pct{font:800 44px/1 system-ui,sans-serif;color:#3cff7a;text-shadow:0 0 10px rgba(60,255,122,.6)}#tour .pct small{display:flex;gap:22px;justify-content:center;font-size:11px;font-weight:500;color:#cfd8de;text-shadow:none;margin-top:8px}#tour .pct small i{font-style:normal;display:block;font-size:20px;font-weight:800;color:#fff}#tour .pct em{display:block;font:400 10px/1.3 system-ui,sans-serif;font-style:normal;color:#8f9ba5;text-shadow:none;margin-top:6px}
 #tour .cap{background:rgba(8,13,18,.55);border-radius:10px;padding:5px 12px;max-width:420px}#tour .cap b{font-size:13px;margin-right:6px}#tour .cap span{font-size:12px;line-height:1.3;color:#cfd8de}
+#langBtn{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 14px);left:14px;height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.18);background:rgba(16,24,28,.72);color:#fff;font:600 14px system-ui,sans-serif;backdrop-filter:blur(8px)}
 #tourX{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;pointer-events:auto;height:40px;padding:0 14px;font-size:14px}
 #tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
+@media (max-width:480px){#tour .pct{font-size:36px}#tour .pct small i{font-size:17px}#tour .end button{font-size:14px;height:40px;padding:0 14px}#tour{gap:8px}}
 #flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
 /* while the assembly runs: only its player stays, so the build is in view (Ed, 20 Dec 2026) */
@@ -180,60 +182,61 @@ body.parts #zoom,body.parts #opac{display:none}
 </head>
 <body class="min">
 <div id="view"></div>
+<button id="langBtn" aria-label="English">🇺🇸 EN</button>
 <header>
-  <h1>Plymouth Suburban 1955, eléctrico</h1>
-  <p>Motor <b>Nissan Leaf</b> con la caja Toyota hasta el eje trasero original. Capó abierto; modelo de diseño, diciembre 2026.</p>
-  <p class="key"><span style="--c:#22a45a"></span>Motor Leaf <span style="--c:#d6262b"></span>Acople y placas motor–caja <span style="--c:#db5c14"></span>Chasis</p>
+  <h1 data-en="Plymouth Suburban 1955, electric">Plymouth Suburban 1955, eléctrico</h1>
+  <p data-en="&lt;b&gt;Nissan Leaf&lt;/b&gt; motor with the Toyota gearbox to the original rear axle. Hood open; design model, December 2026.">Motor <b>Nissan Leaf</b> con la caja Toyota hasta el eje trasero original. Capó abierto; modelo de diseño, diciembre 2026.</p>
+  <p class="key" data-en="&lt;span style=&quot;--c:#22a45a&quot;&gt;&lt;/span&gt;Leaf motor &lt;span style=&quot;--c:#d6262b&quot;&gt;&lt;/span&gt;Coupler and motor–gearbox plates &lt;span style=&quot;--c:#db5c14&quot;&gt;&lt;/span&gt;Chassis"><span style="--c:#22a45a"></span>Motor Leaf <span style="--c:#d6262b"></span>Acople y placas motor–caja <span style="--c:#db5c14"></span>Chasis</p>
 </header>
 <button id="helpBtn" hidden aria-label="Ayuda: cómo usar el visor">?</button>
 <div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpT"><div class="card">
-  <h2 id="helpT">Cómo usar el visor</h2>
+  <h2 id="helpT" data-en="How to use the viewer">Cómo usar el visor</h2>
   <ul>
-    <li><i>☝</i><span><b>Girar:</b> arrastra con un dedo (o con el ratón).</span></li>
-    <li><i>🤏</i><span><b>Acercar o alejar:</b> pellizca con dos dedos, o usa <b>+</b> y <b>−</b>.</span></li>
-    <li><i>✥</i><span><b>Mover:</b> toca ✥ y arrastra para subir, bajar o correr el carro. También con dos dedos.</span></li>
-    <li><i>⌂</i><span><b>Volver:</b> toca ⌂ para ver el carro completo otra vez.</span></li>
-    <li><i>☰</i><span><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
-    <li><i>◑</i><span><b>Transparencia:</b> con <b>+</b> y <b>−</b> abajo a la izquierda vuelves el carro más transparente o más sólido. Lo que se construye para el eléctrico (baterías, motor, inversor, PDM, acople, caja, cardán, eje y ruedas) siempre queda sólido. Luego toca una pieza (por ejemplo la batería o el acople) para verla sola y sólida; las demás quedan con la transparencia que elegiste.</span></li>
-    <li><i>≡</i><span><b>Piezas:</b> toca una pieza en el carro (o búscala en ☰ Piezas) para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
-    <li><i>✂</i><span><b>Ver por dentro de una pieza:</b> con la pieza elegida, mueve <b>✂ Cortar</b> para abrirla como en un corte de taller, y toca <b>🔍 De cerca</b> para acercarte al corte y girar alrededor con el dedo (el corte se queda fijo). ✕ vuelve al carro normal.</span></li>
-    <li><i>⚙</i><span><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
-    <li><i>◐</i><span><b>Ver por dentro:</b> toca ◐ para que la parte de atrás se vuelva transparente y veas la obra (batería, piso, bastidor). Tócalo otra vez para ver el carro normal.</span></li>
-    <li><i>🥽</i><span><b>Realidad virtual:</b> si tu teléfono o visor lo permite (Meta Quest, Android con Cardboard) aparece 🥽. Te pone frente al carro a tamaño real. Gatillo o toque: gira el carro 45°. Botón lateral: parte de atrás transparente.</span></li>
-    <li><i>📏</i><span><b>Medir:</b> toca 📏 y luego dos puntos del carro. Las medidas se guardan solas en este teléfono. En la lista puedes ponerles nombre, borrarlas, copiarlas, compartirlas por WhatsApp o descargarlas.</span></li>
+    <li><i>☝</i><span data-en="&lt;b&gt;Rotate:&lt;/b&gt; drag with one finger (or the mouse)."><b>Girar:</b> arrastra con un dedo (o con el ratón).</span></li>
+    <li><i>🤏</i><span data-en="&lt;b&gt;Zoom:&lt;/b&gt; pinch with two fingers, or use &lt;b&gt;+&lt;/b&gt; and &lt;b&gt;−&lt;/b&gt;."><b>Acercar o alejar:</b> pellizca con dos dedos, o usa <b>+</b> y <b>−</b>.</span></li>
+    <li><i>✥</i><span data-en="&lt;b&gt;Move:&lt;/b&gt; tap ✥ and drag to raise, lower or slide the car. Two fingers work too."><b>Mover:</b> toca ✥ y arrastra para subir, bajar o correr el carro. También con dos dedos.</span></li>
+    <li><i>⌂</i><span data-en="&lt;b&gt;Home:&lt;/b&gt; tap ⌂ to see the whole car again."><b>Volver:</b> toca ⌂ para ver el carro completo otra vez.</span></li>
+    <li><i>☰</i><span data-en="&lt;b&gt;Menu:&lt;/b&gt; views, show or hide parts, and more. &lt;b&gt;See-through rear&lt;/b&gt; shows the build work at the back."><b>Menú:</b> vistas (Frente, Lado, Abajo, Motor, Dentro), mostrar u ocultar partes, y más. <b>Atrás transparente</b> deja ver lo que se construye en la parte de atrás.</span></li>
+    <li><i>◑</i><span data-en="&lt;b&gt;Transparency:&lt;/b&gt; &lt;b&gt;+&lt;/b&gt; and &lt;b&gt;−&lt;/b&gt; at the bottom left make the car more see-through or more solid. The parts built for the EV (batteries, motor, inverter, PDM, coupler, gearbox, driveshaft, axle and wheels) stay solid. Tap a part (for example the battery or the coupler) to see it alone and solid."><b>Transparencia:</b> con <b>+</b> y <b>−</b> abajo a la izquierda vuelves el carro más transparente o más sólido. Lo que se construye para el eléctrico (baterías, motor, inversor, PDM, acople, caja, cardán, eje y ruedas) siempre queda sólido. Luego toca una pieza (por ejemplo la batería o el acople) para verla sola y sólida; las demás quedan con la transparencia que elegiste.</span></li>
+    <li><i>≡</i><span data-en="&lt;b&gt;Parts:&lt;/b&gt; tap a part on the car (or find it in ☰ Parts) to see it alone. ◀ ▶ go to the next one."><b>Piezas:</b> toca una pieza en el carro (o búscala en ☰ Piezas) para verla sola. Con ◀ ▶ pasas a la siguiente.</span></li>
+    <li><i>✂</i><span data-en="&lt;b&gt;Inside a part:&lt;/b&gt; with a part chosen, move &lt;b&gt;✂ Cut&lt;/b&gt; to open it like a shop cutaway, and tap &lt;b&gt;🔍 Close up&lt;/b&gt; to get near the cut and orbit with your finger. ✕ returns to the normal car."><b>Ver por dentro de una pieza:</b> con la pieza elegida, mueve <b>✂ Cortar</b> para abrirla como en un corte de taller, y toca <b>🔍 De cerca</b> para acercarte al corte y girar alrededor con el dedo (el corte se queda fijo). ✕ vuelve al carro normal.</span></li>
+    <li><i>⚙</i><span data-en="&lt;b&gt;Assembly:&lt;/b&gt; watch the motor and gearbox go together step by step."><b>Ensamblaje:</b> en el menú, mira cómo se arma el motor con la caja, paso a paso.</span></li>
+    <li><i>◐</i><span data-en="&lt;b&gt;See inside:&lt;/b&gt; tap ◐ to make the rear see-through and see the work (battery, floor, frame). Tap again for the normal car."><b>Ver por dentro:</b> toca ◐ para que la parte de atrás se vuelva transparente y veas la obra (batería, piso, bastidor). Tócalo otra vez para ver el carro normal.</span></li>
+    <li><i>🥽</i><span data-en="&lt;b&gt;Virtual reality:&lt;/b&gt; if your phone or headset supports it (Meta Quest, Android with Cardboard) 🥽 appears. It puts you in front of the full-size car. Trigger or tap: turn the car 45°. Side button: see-through rear."><b>Realidad virtual:</b> si tu teléfono o visor lo permite (Meta Quest, Android con Cardboard) aparece 🥽. Te pone frente al carro a tamaño real. Gatillo o toque: gira el carro 45°. Botón lateral: parte de atrás transparente.</span></li>
+    <li><i>📏</i><span data-en="&lt;b&gt;Measure:&lt;/b&gt; tap 📏 and then two points on the car. Measurements are saved on this phone. In the list you can name, delete, copy, share by WhatsApp or download them."><b>Medir:</b> toca 📏 y luego dos puntos del carro. Las medidas se guardan solas en este teléfono. En la lista puedes ponerles nombre, borrarlas, copiarlas, compartirlas por WhatsApp o descargarlas.</span></li>
   </ul>
-  <button class="ok" id="helpOk">Entendido</button>
+  <button class="ok" id="helpOk" data-en="Got it">Entendido</button>
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
-<div id="hint">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
-<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo">⌂<small>Inicio</small></button><button id="zin" aria-label="Acercar">+<small>Acercar</small></button><button id="zout" aria-label="Alejar">−<small>Alejar</small></button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover">✥<small>Mover</small></button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir">📏<small>Medir</small></button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro">◐<small>Por dentro</small></button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual">🥽<small>Visor VR</small></button></div>
-<div id="opac" role="group" aria-label="Transparencia de todo el carro"><small class="cap">Transparencia</small><div class="r"><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button><b id="opVal" aria-live="polite">0 %</b><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button></div></div>
+<div id="hint" data-en="Drag to rotate<br>Pinch, wheel or + and − to zoom<br>Two fingers, right-click, arrows or ✥ to move">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
+<div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo" data-en="⌂&lt;small&gt;Home&lt;/small&gt;">⌂<small>Inicio</small></button><button id="zin" aria-label="Acercar" data-en="+&lt;small&gt;Zoom in&lt;/small&gt;">+<small>Acercar</small></button><button id="zout" aria-label="Alejar" data-en="−&lt;small&gt;Zoom out&lt;/small&gt;">−<small>Alejar</small></button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover" data-en="✥&lt;small&gt;Move&lt;/small&gt;">✥<small>Mover</small></button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir" data-en="📏&lt;small&gt;Measure&lt;/small&gt;">📏<small>Medir</small></button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro" data-en="◐&lt;small&gt;Inside&lt;/small&gt;">◐<small>Por dentro</small></button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual" data-en="🥽&lt;small&gt;VR&lt;/small&gt;">🥽<small>Visor VR</small></button></div>
+<div id="opac" role="group" aria-label="Transparencia de todo el carro"><small class="cap" data-en="Transparency">Transparencia</small><div class="r"><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button><b id="opVal" aria-live="polite">0 %</b><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button></div></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
-  <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir">Listo</button></div>
+  <div class="mph"><b>📏 Medidas <span id="mpCount"></span></b><button id="mpClose" aria-label="Terminar de medir" data-en="Done">Listo</button></div>
   <ul id="mpList"></ul>
-  <div class="mpa"><button id="mpCopy">Copiar</button><button id="mpShare">Compartir</button><button id="mpSave">Descargar</button><button id="mpClear" aria-label="Borrar todas">🗑</button></div>
+  <div class="mpa"><button id="mpCopy" data-en="Copy">Copiar</button><button id="mpShare" data-en="Share">Compartir</button><button id="mpSave" data-en="Download">Descargar</button><button id="mpClear" aria-label="Borrar todas">🗑</button></div>
 </div>
-<div id="mtip" hidden>Toca el primer punto</div>
-<div id="load"><div><span id="lt">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
+<div id="mtip" hidden data-en="Tap the first point">Toca el primer punto</div>
+<div id="load"><div><span id="lt" data-en="Loading the car…">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
 <div id="sch" hidden><div class="h"><span id="schT"></span><button id="schX" aria-label="Cerrar el esquema">✕</button></div><p id="schLead"></p><ol id="schList" aria-label="Paso a paso de la corriente"></ol><p id="schEnd"></p></div>
-<div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain">▶ Ver otra vez</button><button id="tourTech">Ver detalles técnicos</button></div><div class="tip" id="tourTip">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido">✕ Salir</button></div>
+<div id="tour" hidden><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain" data-en="▶ Watch again">▶ Ver otra vez</button><button id="tourTech" data-en="See technical details">Ver detalles técnicos</button></div><div class="tip" id="tourTip" data-en="Drag to rotate the car">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido" data-en="✕ Exit">✕ Salir</button></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
   <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div>
     <input id="asmRange" type="range" min="0" max="9" step="0.01" value="0" aria-label="Avance del ensamblaje"></div>
   <div id="now" hidden><button id="prev" aria-label="Pieza anterior">◀</button><b id="nowName"></b><button id="next" aria-label="Pieza siguiente">▶</button><button id="all" aria-label="Ver todo el carro">✕</button></div>
-  <div id="cutRow" hidden><span>✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor">🔍 De cerca</button></div>
-  <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false">🚗 Manejando</button><button id="schBtn" aria-pressed="false">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
-  <div id="views" hidden><div class="chips"><button data-v="front">Frente</button><button data-v="side">Lado</button><button data-v="rear">Atrás</button><button data-v="bay">Motor</button><button data-v="inside">Cabina</button></div></div>
+  <div id="cutRow" hidden><span data-en="✂ Cut">✂ Cortar</span><input id="cut" type="range" min="0" max="1" step="0.01" value="0" aria-label="Cortar la pieza para ver por dentro"><button id="inside" aria-pressed="false" title="Acercarse al corte y girar alrededor" data-en="🔍 Close up">🔍 De cerca</button></div>
+  <div id="flow" hidden><div class="top"><button data-fm="carga" aria-pressed="true" data-en="🔌 Charging">🔌 Cargando</button><button data-fm="manejo" aria-pressed="false" data-en="🚗 Driving">🚗 Manejando</button><button id="schBtn" aria-pressed="false" data-en="◎ Diagram">◎ Esquema</button><b></b><button id="flowExit" aria-label="Quitar el flujo de energía">✕</button></div><p id="flowTxt"></p></div>
+  <div id="views" hidden><div class="chips"><button data-v="front" data-en="Front">Frente</button><button data-v="side" data-en="Side">Lado</button><button data-v="rear" data-en="Rear">Atrás</button><button data-v="bay" data-en="Motor">Motor</button><button data-v="inside" data-en="Cabin">Cabina</button></div></div>
   <div id="dock">
-    <button id="tourBtn"><i>▶</i><b>Recorrido</b></button>
-    <button id="flowBtn" aria-pressed="false"><i>⚡</i><b>Energía</b></button>
-    <button id="asmBtn" aria-pressed="false"><i>⚙</i><b>Armar</b></button>
-    <button id="partsBtn" aria-expanded="false"><i>☰</i><b>Piezas</b></button>
-    <button id="vistBtn" aria-expanded="false"><i>👁</i><b>Vistas</b></button>
+    <button id="tourBtn"><i>▶</i><b data-en="Tour">Recorrido</b></button>
+    <button id="flowBtn" aria-pressed="false"><i>⚡</i><b data-en="Energy">Energía</b></button>
+    <button id="asmBtn" aria-pressed="false"><i>⚙</i><b data-en="Build">Armar</b></button>
+    <button id="partsBtn" aria-expanded="false"><i>☰</i><b data-en="Parts">Piezas</b></button>
+    <button id="vistBtn" aria-expanded="false"><i>👁</i><b data-en="Views">Vistas</b></button>
   </div>
   <button id="spin" aria-pressed="false" hidden>Girar 360°</button>
-  <div class="sec" id="show"><span class="lbl">Mostrar</span><div class="chips" id="layers"></div></div>
+  <div class="sec" id="show"><span class="lbl" data-en="Show">Mostrar</span><div class="chips" id="layers"></div></div>
 </nav>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -241,6 +244,10 @@ body.parts #zoom,body.parts #opac{display:none}
 <script src="lib/RoomEnvironment.js"></script>
 <script>
 {
+// English / Spanish: the flag switches every explanation (Ed, 22 Dec 2026); the choice is kept on this device
+let LANG = 'es'; try { LANG = localStorage.getItem('ply55lang') || 'es'; } catch (e) {}
+const T = (es, en) => LANG === 'en' ? en : es;
+const tx = (o, k) => (LANG === 'en' && o[k + 'En']) || o[k];
 const host = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
 // sharper: render at the screen's full density (up to 3x) and at least 2x, so 1x screens get supersampled;
@@ -283,22 +290,22 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasic
 ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
 const LAYERS = [
-  {k: 'Body', t: 'Carrocería', c: '#5a96b3', on: true},
-  {k: 'Glass', t: 'Cristales', c: '#9fd3e0', on: true},
-  {k: 'Interior', t: 'Interior', c: '#c0bfb5', on: true},
-  {k: 'Chassis', t: 'Chasis', c: '#db5c14', on: true},
-  {k: 'Radiator', t: 'Radiador', c: '#333', on: true},
-  {k: 'Drivetrain', t: 'Tren motriz', c: '#2a59d1', on: true}
+  {k: 'Body', t: 'Carrocería', tEn: 'Body', c: '#5a96b3', on: true},
+  {k: 'Glass', t: 'Cristales', tEn: 'Glass', c: '#9fd3e0', on: true},
+  {k: 'Interior', t: 'Interior', tEn: 'Interior', c: '#c0bfb5', on: true},
+  {k: 'Chassis', t: 'Chasis', tEn: 'Chassis', c: '#db5c14', on: true},
+  {k: 'Radiator', t: 'Radiador', tEn: 'Radiator', c: '#333', on: true},
+  {k: 'Drivetrain', t: 'Tren motriz', tEn: 'Drivetrain', c: '#2a59d1', on: true}
 ];
 const groups = {};
 const lay = document.getElementById('layers');
 lay.insertAdjacentHTML('beforeend', LAYERS.map(l =>
-  `<button data-l="${l.k}" aria-pressed="${l.on}" style="--c:${l.c}"><span class="dot"></span>${l.t}</button>`).join(''));
+  `<button data-l="${l.k}" aria-pressed="${l.on}" style="--c:${l.c}"><span class="dot"></span>${tx(l, 't')}</button>`).join(''));
 // rear of the body fades to see-through so the build work behind the front doors stays visible
 const REAR = {uCut: {value: 2.2}, uFade: {value: 0.35}, uMin: {value: 0.12}};
 const FADE_PARTS = ['carroceria', 'techo', 'interior', 'luces', 'cromados']; // lights and bumpers fade with the body, never float
 let rearOn = false; // always opens solid
-lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" hidden aria-pressed="${rearOn}" style="--c:#7fd1c7"><span class="dot"></span>Atrás transparente</button>`);
+lay.insertAdjacentHTML('beforeend', `<button id="rearBtn" hidden aria-pressed="${rearOn}" style="--c:#7fd1c7"><span class="dot"></span>${T('Atrás transparente', 'See-through rear')}</button>`);
 function setRear(on) {
   rearOn = on; REAR.uMin.value = on ? 0.12 : 1.0;
   document.getElementById('rearBtn').setAttribute('aria-pressed', on);
@@ -334,16 +341,34 @@ function go(v) {
   } else if (v === 'bay') {
     const t = new THREE.Vector3(box.min.x + size * 0.18, ctr.y + 0.15, ctr.z);
     const k = cam.aspect < 1 ? 1.5 : 1; ctl.target.copy(t); cam.position.set(t.x - 1.9 * k, t.y + 1.6 * k, t.z + 1.3 * k);
-  } else {
-    const d = VIEWS[v];
-    let r = size * (cam.aspect < 1 ? 1.75 : 1.05);
-    if (v === 'side' || v === 'top' || v === 'under') {
-      const bs = box.getSize(new THREE.Vector3()), t = Math.tan(cam.fov * Math.PI / 360);
-      r = Math.max(r, 1.08 * (bs.x / 2) / (t * cam.aspect) + bs.z / 2);
-    }
-    ctl.target.copy(ctr); cam.position.set(ctr.x + d[0] * r, ctr.y + d[1] * r, ctr.z + d[2] * r);
-  }
+  } else fitCar(VIEWS[v]);
   ctl.update();
+}
+// auto fit (Ed, 22 Dec 2026): the whole car fills the free part of the screen, between the top buttons and the
+// bottom panel, on any phone or monitor: not tiny in the middle, never cut off
+function fitBand() {
+  const H = innerHeight; let bot = H - 8;
+  const el = document.body.classList.contains('tour') ? document.querySelector('#tour .pct') : document.getElementById('bar');
+  if (el && el.getClientRects().length) { const t = el.getBoundingClientRect().top; if (t > H * 0.35) bot = t - 10; }
+  return [Math.min(70, H * 0.08), bot];
+}
+const _fc = [], _fp = new THREE.Vector3();
+function fitCar(d) {
+  const [top, bot] = fitBand(), H = innerHeight, dir = new THREE.Vector3(d[0], d[1], d[2]).normalize();
+  const wMax = 0.9, hMax = 0.9 * (bot - top) / H;
+  if (!_fc.length) for (let i = 0; i < 8; i++) _fc.push(new THREE.Vector3());
+  _fc.forEach((c, i) => c.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+  let r = size, x0, x1, y0, y1;
+  for (let k = 0; k < 8; k++) {
+    ctl.target.copy(ctr); cam.position.copy(ctr).addScaledVector(dir, r); cam.lookAt(ctr); cam.updateMatrixWorld();
+    x0 = y0 = 9; x1 = y1 = -9;
+    _fc.forEach(c => { _fp.copy(c).project(cam); x0 = Math.min(x0, _fp.x); x1 = Math.max(x1, _fp.x); y0 = Math.min(y0, _fp.y); y1 = Math.max(y1, _fp.y); });
+    r *= Math.max((x1 - x0) / 2 / wMax, (y1 - y0) / 2 / hMax) * 0.5 + 0.5;
+  }
+  // centre the car in the free band: slide camera and target together along the screen's up
+  const want = 1 - (top + bot) / H, shift = ((y0 + y1) / 2 - want) * r * Math.tan(cam.fov * Math.PI / 360);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+  ctl.target.addScaledVector(up, shift); cam.position.addScaledVector(up, shift);
 }
 const spinBtn = document.getElementById('spin');
 function spin(on) { ctl.autoRotate = on; spinBtn.setAttribute('aria-pressed', on); }
@@ -408,21 +433,22 @@ addEventListener('keydown', e => {
   if (e.key === '+' || e.key === '=') zoom(0.8);
   if (e.key === '-' || e.key === '_') zoom(1.25);
 });
+const pName = p => (LANG === 'en' && p[3]) || p[1];
 const PARTS = [
-  ['carroceria', 'Carrocería', 'Body'], ['capo', 'Capó', 'Body'], ['techo', 'Techo', 'Body'], ['vano', 'Vano del motor', 'Body'],
-  ['cromados', 'Parachoques, parrilla y emblemas', 'Body'], ['luces', 'Faros y calaveras', 'Body'], ['ruedas', 'Ruedas y tapacubos', 'Body'],
-  ['cristales', 'Cristales', 'Glass'], ['interior', 'Interior: tablero, asientos y paneles', 'Interior'],
-  ['bastidor', 'Bastidor: largueros y travesaños', 'Chassis'], ['delantera', 'Suspensión delantera y dirección', 'Chassis'],
-  ['eje', 'Eje trasero Mercedes y frenos', 'Chassis'], ['ballestas', 'Ballestas traseras', 'Chassis'],
-  ['amortiguadores', 'Amortiguadores traseros', 'Chassis'], ['piso', 'Piso y bolsillo trasero', 'Chassis'],
-  ['tunel', 'Pared de fuego y túnel', 'Chassis'], ['bolsillo', 'Bolsillo del PDM', 'Chassis'], ['freno', 'Servofreno y bomba de freno', 'Chassis'],
-  ['radiador', 'Radiador y soporte', 'Radiator'],
-  ['motor', 'Motor Nissan Leaf', 'Drivetrain'], ['inversor', 'Inversor Leaf', 'Drivetrain'], ['pdm', 'PDM: cargador y 12 V', 'Drivetrain'],
-  ['acople', 'Acople motor–caja', 'Drivetrain'], ['placa_l', 'Placa adaptadora lado motor', 'Drivetrain'], ['tubo', 'Tubo espaciador y sello', 'Drivetrain'], ['placa_t', 'Placa adaptadora lado caja', 'Drivetrain'], ['soportes', 'Soportes del motor', 'Drivetrain'],
-  ['caja', 'Caja Toyota', 'Drivetrain'], ['cardan', 'Cardán', 'Drivetrain'],
-  ['bateria_a', 'Batería delantera A: 5 módulos, 22,7 kWh', 'Drivetrain'], ['bateria_c', 'Batería trasera C: 11 módulos, 39,5 kWh', 'Drivetrain'],
-  ['cables', 'Cables de alto voltaje y mazo BMS, CAN y 12 V (recorrido de referencia)', 'Drivetrain'],
-  ['carga', 'Puerto de carga J1772 en la tapa de gasolina y cable al PDM', 'Drivetrain']
+  ['carroceria', 'Carrocería', 'Body', 'Body'], ['capo', 'Capó', 'Body', 'Hood'], ['techo', 'Techo', 'Body', 'Roof'], ['vano', 'Vano del motor', 'Body', 'Engine bay'],
+  ['cromados', 'Parachoques, parrilla y emblemas', 'Body', 'Bumpers, grille and badges'], ['luces', 'Faros y calaveras', 'Body', 'Headlights and taillights'], ['ruedas', 'Ruedas y tapacubos', 'Body', 'Wheels and hubcaps'],
+  ['cristales', 'Cristales', 'Glass', 'Glass'], ['interior', 'Interior: tablero, asientos y paneles', 'Interior', 'Interior: dash, seats and panels'],
+  ['bastidor', 'Bastidor: largueros y travesaños', 'Chassis', 'Frame: rails and crossmembers'], ['delantera', 'Suspensión delantera y dirección', 'Chassis', 'Front suspension and steering'],
+  ['eje', 'Eje trasero Mercedes y frenos', 'Chassis', 'Mercedes rear axle and brakes'], ['ballestas', 'Ballestas traseras', 'Chassis', 'Rear leaf springs'],
+  ['amortiguadores', 'Amortiguadores traseros', 'Chassis', 'Rear shocks'], ['piso', 'Piso y bolsillo trasero', 'Chassis', 'Floor and rear pocket'],
+  ['tunel', 'Pared de fuego y túnel', 'Chassis', 'Firewall and tunnel'], ['bolsillo', 'Bolsillo del PDM', 'Chassis', 'PDM pocket'], ['freno', 'Servofreno y bomba de freno', 'Chassis', 'Brake booster and master cylinder'],
+  ['radiador', 'Radiador y soporte', 'Radiator', 'Radiator and support'],
+  ['motor', 'Motor Nissan Leaf', 'Drivetrain', 'Nissan Leaf motor'], ['inversor', 'Inversor Leaf', 'Drivetrain', 'Leaf inverter'], ['pdm', 'PDM: cargador y 12 V', 'Drivetrain', 'PDM: charger and 12 V'],
+  ['acople', 'Acople motor–caja', 'Drivetrain', 'Motor–gearbox coupler'], ['placa_l', 'Placa adaptadora lado motor', 'Drivetrain', 'Adapter plate, motor side'], ['tubo', 'Tubo espaciador y sello', 'Drivetrain', 'Spacer tube and seal'], ['placa_t', 'Placa adaptadora lado caja', 'Drivetrain', 'Adapter plate, gearbox side'], ['soportes', 'Soportes del motor', 'Drivetrain', 'Motor mounts'],
+  ['caja', 'Caja Toyota', 'Drivetrain', 'Toyota gearbox'], ['cardan', 'Cardán', 'Drivetrain', 'Driveshaft'],
+  ['bateria_a', 'Batería delantera A: 5 módulos, 22,7 kWh', 'Drivetrain', 'Front battery A: 5 modules, 22.7 kWh'], ['bateria_c', 'Batería trasera C: 11 módulos, 39,5 kWh', 'Drivetrain', 'Rear battery C: 11 modules, 39.5 kWh'],
+  ['cables', 'Cables de alto voltaje y mazo BMS, CAN y 12 V (recorrido de referencia)', 'Drivetrain', 'High-voltage cables and BMS, CAN and 12 V harness (reference route)'],
+  ['carga', 'Puerto de carga J1772 en la tapa de gasolina y cable al PDM', 'Drivetrain', 'J1772 charge port in the fuel door and cable to the PDM']
 ];
 const byPart = {}; let list = [], cur = -1;
 const ghost = new THREE.MeshStandardMaterial({color: 0x9fb4bf, transparent: true, opacity: 0.07, depthWrite: false});
@@ -430,13 +456,14 @@ const sheet = document.getElementById('sheet'), partsBtn = document.getElementBy
 const nowBox = document.getElementById('now'), nowName = document.getElementById('nowName');
 function buildSheet() {
   list = PARTS.filter(p => byPart[p[0]]);
-  sheet.innerHTML = '<button class="back">◀ Volver</button>' + LAYERS.map(l => {
+  const show = document.getElementById('show'); show.remove(); // kept alive when the list is rebuilt (language switch)
+  sheet.innerHTML = '<button class="back">' + T('◀ Volver', '◀ Back') + '</button>' + LAYERS.map(l => {
     const items = list.filter(p => p[2] === l.k);
     if (!items.length) return '';
-    return `<h2 style="--c:${l.c}"><span></span>${l.t}</h2><div class="grid">` +
-      items.map(p => `<button data-p="${p[0]}">${p[1]}</button>`).join('') + '</div>';
+    return `<h2 style="--c:${l.c}"><span></span>${tx(l, 't')}</h2><div class="grid">` +
+      items.map(p => `<button data-p="${p[0]}">${pName(p)}</button>`).join('') + '</div>';
   }).join('');
-  sheet.querySelector('.back').after(document.getElementById('show')); // the group switches live at the top of the parts list
+  sheet.querySelector('.back').after(show); // the group switches live at the top of the parts list
 }
 function setSheet(open) { // the parts list takes the menu's place on screen
   if (open) vistas(false);
@@ -513,7 +540,7 @@ function focus(i) {
   clearCut();
   if (asmOn) { document.body.classList.remove('asm'); asmOn = false; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false); asmApply(STEPS.length); }
   cur = (i + list.length) % list.length;
-  const [key, label] = list[cur];
+  const key = list[cur][0], label = pName(list[cur]);
   spin(false);
   Object.entries(byPart).forEach(([k, arr]) => arr.forEach(o => {
     o.material = k === key ? solidOf(o) : (gOp() < 1 ? o.userData.orig : ghost);
@@ -546,19 +573,19 @@ addEventListener('keydown', e => {
 });
 // assembly: each step brings its parts in from an exploded position (metres, x = toward the rear)
 const STEPS = [
-  {k: ['motor'], t: 'Motor Nissan Leaf (base)', d: [0, 0, 0]},
-  {k: ['placa_l'], t: 'Placa adaptadora lado motor, a los espárragos M10', d: [0.35, 0, 0], cv: [0.55, 0.45, 1]},
-  {k: ['tubo'], t: 'Tubo espaciador y sello', d: [0.6, 0, 0], cv: [0.55, 0.45, 1]},
-  {k: ['acople'], t: 'Acople al eje del motor, con 2 prisioneros M8', d: [0.45, 0.35, 0], cv: [0.55, 0.5, 1]},
-  {k: ['placa_t'], t: 'Placa adaptadora lado caja', d: [0.85, 0, 0], cv: [0.55, 0.45, 1]},
-  {k: ['caja'], t: 'Caja Toyota sobre el acople', d: [1.2, 0, 0], cv: [0.45, 0.45, 1]},
-  {k: ['soportes'], t: 'Soportes del motor al bastidor', d: [0, -0.45, 0]},
-  {k: ['inversor', 'pdm'], t: 'Inversor y PDM, delante del motor', d: [-0.5, 0.55, 0]},
-  {k: ['cardan'], t: 'Cardán hasta el eje trasero', d: [1.6, -0.1, 0], cv: [0.3, 0.6, 1]},
-  {k: ['bateria_a'], t: 'Batería A delante del motor (sale por arriba con el capó abierto)', d: [0, 0.7, 0]},
-  {k: ['bateria_c'], t: 'Batería C en el bolsillo trasero (servicio desde el baúl)', d: [0, 0.7, 0], cv: [0.6, 0.8, 0.8]},
-  {k: ['cables'], t: 'Cables de alto voltaje y mazo del BMS bajo el piso, entre las cajas y el inversor', d: [0, -0.6, 0], cv: [0.15, 1, 0.55]},
-  {k: ['carga'], t: 'Puerto de carga J1772 en la tapa de gasolina y su cable al PDM', d: [0, 0, -0.5], cv: [0.6, 0.5, -1]}
+  {k: ['motor'], t: 'Motor Nissan Leaf (base)', tEn: 'Nissan Leaf motor (base)', d: [0, 0, 0]},
+  {k: ['placa_l'], t: 'Placa adaptadora lado motor, a los espárragos M10', tEn: 'Motor-side adapter plate, onto the M10 studs', d: [0.35, 0, 0], cv: [0.55, 0.45, 1]},
+  {k: ['tubo'], t: 'Tubo espaciador y sello', tEn: 'Spacer tube and seal', d: [0.6, 0, 0], cv: [0.55, 0.45, 1]},
+  {k: ['acople'], t: 'Acople al eje del motor, con 2 prisioneros M8', tEn: 'Coupler onto the motor shaft, with 2 M8 set screws', d: [0.45, 0.35, 0], cv: [0.55, 0.5, 1]},
+  {k: ['placa_t'], t: 'Placa adaptadora lado caja', tEn: 'Gearbox-side adapter plate', d: [0.85, 0, 0], cv: [0.55, 0.45, 1]},
+  {k: ['caja'], t: 'Caja Toyota sobre el acople', tEn: 'Toyota gearbox onto the coupler', d: [1.2, 0, 0], cv: [0.45, 0.45, 1]},
+  {k: ['soportes'], t: 'Soportes del motor al bastidor', tEn: 'Motor mounts to the frame', d: [0, -0.45, 0]},
+  {k: ['inversor', 'pdm'], t: 'Inversor y PDM, delante del motor', tEn: 'Inverter and PDM, ahead of the motor', d: [-0.5, 0.55, 0]},
+  {k: ['cardan'], t: 'Cardán hasta el eje trasero', tEn: 'Driveshaft to the rear axle', d: [1.6, -0.1, 0], cv: [0.3, 0.6, 1]},
+  {k: ['bateria_a'], t: 'Batería A delante del motor (sale por arriba con el capó abierto)', tEn: 'Battery A ahead of the motor (lifts out the top with the hood open)', d: [0, 0.7, 0]},
+  {k: ['bateria_c'], t: 'Batería C en el bolsillo trasero (servicio desde el baúl)', tEn: 'Battery C in the rear pocket (serviced from the trunk)', d: [0, 0.7, 0], cv: [0.6, 0.8, 0.8]},
+  {k: ['cables'], t: 'Cables de alto voltaje y mazo del BMS bajo el piso, entre las cajas y el inversor', tEn: 'High-voltage cables and BMS harness under the floor, between the boxes and the inverter', d: [0, -0.6, 0], cv: [0.15, 1, 0.55]},
+  {k: ['carga'], t: 'Puerto de carga J1772 en la tapa de gasolina y su cable al PDM', tEn: 'J1772 charge port in the fuel door and its cable to the PDM', d: [0, 0, -0.5], cv: [0.6, 0.5, -1]}
 ];
 const asm = document.getElementById('asm'), asmBtn = document.getElementById('asmBtn'), asmRange = document.getElementById('asmRange');
 const asmStep = document.getElementById('asmStep'), asmPlay = document.getElementById('asmPlay');
@@ -573,7 +600,7 @@ function asmApply(v) {
     }));
   });
   const i = Math.min(STEPS.length - 1, Math.floor(v));
-  asmStep.textContent = v >= STEPS.length ? 'Armado: así corre la corriente al manejar' : `Paso ${i + 1} de ${STEPS.length}: ${STEPS[i].t}`;
+  asmStep.textContent = v >= STEPS.length ? T('Armado: así corre la corriente al manejar', 'Built: this is how the current flows when driving') : T(`Paso ${i + 1} de ${STEPS.length}: `, `Step ${i + 1} of ${STEPS.length}: `) + tx(STEPS[i], 't');
   asmFlow(asmOn && v >= STEPS.length);
 }
 // when the build is complete, the same glowing current as Energía runs through it (Ed, 20 Dec 2026)
@@ -622,16 +649,19 @@ function asmEnter() {
   asmRange.max = STEPS.length; asmRange.value = 0; asmApply(0);
   asmFollow(0, 10); // start framed on the motor, above the player bar (Ed, 20 Dec 2026)
 }
+let asmHomeT = 0;
+function goHome() { document.getElementById('home').click(); }
 function asmExit() {
-  asmFlow(false);
+  clearTimeout(asmHomeT); asmFlow(false);
   document.body.classList.remove('keep', 'asm');
   asmOn = false; playing = false; asmPlay.textContent = '▶'; asm.hidden = true; asmBtn.setAttribute('aria-pressed', false);
   asmApply(STEPS.length); showAll();
 }
 asmBtn.addEventListener('click', () => asmOn ? asmExit() : asmEnter());
-document.getElementById('asmExit').addEventListener('click', asmExit);
-asmRange.addEventListener('input', () => { playing = false; asmPlay.textContent = '▶'; asmApply(+asmRange.value); if (+asmRange.value < STEPS.length) asmFollow(+asmRange.value, 10); });
+document.getElementById('asmExit').addEventListener('click', e => { if (e.isTrusted) goHome(); else asmExit(); }); // the user's ✕ goes home
+asmRange.addEventListener('input', () => { clearTimeout(asmHomeT); playing = false; asmPlay.textContent = '▶'; asmApply(+asmRange.value); if (+asmRange.value < STEPS.length) asmFollow(+asmRange.value, 10); });
 asmPlay.addEventListener('click', () => {
+  clearTimeout(asmHomeT);
   if (+asmRange.value >= STEPS.length) asmRange.value = 0;
   playing = !playing; asmPlay.textContent = playing ? '❚❚' : '▶';
 });
@@ -661,7 +691,9 @@ function asmTick(t) {
   if (asmOn && playing) {
     const v = Math.min(STEPS.length, +asmRange.value + dt * 0.55);
     asmRange.value = v; asmApply(v); asmFollow(v, dt);
-    if (v >= STEPS.length) { playing = false; asmPlay.textContent = '▶'; }
+    if (v >= STEPS.length) { playing = false; asmPlay.textContent = '▶';
+      // played to the end: show the current for a moment, then back home (Ed, 22 Dec 2026)
+      clearTimeout(asmHomeT); asmHomeT = setTimeout(() => { if (asmOn && !playing && +asmRange.value >= STEPS.length) goHome(); }, TOUR_HOME_S * 1000); }
   }
 }
 // measuring: tap two points on the model; each result can be renamed (tap the text) or deleted (✕)
@@ -674,7 +706,7 @@ function dot(p) { const d = new THREE.Mesh(dotGeo, mMat); d.position.copy(p); d.
 function measureMode(on) {
   mOn = on; mBtn.setAttribute('aria-pressed', on); mtip.hidden = !on;
   mp.hidden = !on; document.body.classList.toggle('measuring', on); if (on) { menu(false); renderMP(); }
-  mtip.textContent = 'Toca el primer punto';
+  mtip.textContent = T('Toca el primer punto', 'Tap the first point');
   if (on) { spin(false); if (panBtn.getAttribute('aria-pressed') === 'true') panMode(false); }
   if (!on && mA) { scene.remove(mA.d); mA = null; }
 }
@@ -703,9 +735,9 @@ renderer.domElement.addEventListener('pointerup', e => {
 renderer.domElement.addEventListener('pointerup', e => {
   if (!mOn || !mDown || Math.hypot(e.clientX - mDown[0], e.clientY - mDown[1]) > 6) return;
   const p = pick(e); if (!p) return;
-  if (!mA) { mA = {p, d: dot(p)}; mtip.textContent = 'Toca el segundo punto'; return; }
+  if (!mA) { mA = {p, d: dot(p)}; mtip.textContent = T('Toca el segundo punto', 'Tap the second point'); return; }
   scene.remove(mA.d); addMeasure(mA.p, p, ''); mA = null;
-  mtip.textContent = 'Guardada. Toca otro punto para medir otra vez';
+  mtip.textContent = T('Guardada. Toca otro punto para medir otra vez', 'Saved. Tap another point to measure again');
 });
 function fmt(m) { const cm = m.a.distanceTo(m.b) * 100; return `${cm.toFixed(1)} cm · ${(cm / 2.54).toFixed(1)} in`; }
 function addMeasure(a, p, name) {
@@ -739,7 +771,7 @@ function renderMP() {
   if (!mp) return;
   mpList.innerHTML = mlist.length ? mlist.map((m, i) =>
     `<li><button class="go" data-i="${i}"><b>${i + 1}.</b> ${(m.name || 'Medida ' + (i + 1)).replace(/</g, '&lt;')}<span>${fmt(m)}</span></button><button class="del" data-i="${i}" aria-label="Borrar">✕</button></li>`).join('')
-    : '<li class="empty">Toca dos puntos del carro para medir.</li>';
+    : '<li class="empty">' + T('Toca dos puntos del carro para medir.', 'Tap two points on the car to measure.') + '</li>';
   document.getElementById('mpCount').textContent = mlist.length ? `(${mlist.length})` : '';
 }
 mpList.addEventListener('click', e => {
@@ -855,7 +887,7 @@ function onModel(g) {
   if (/asi/.test(location.hash)) tourStart();
   else if (/energia|manejo/.test(location.hash)) { if (/manejo/.test(location.hash)) flowMode = 'manejo'; flowSet(true); spin(false); go('rear'); }
 }
-const fail = () => { lt.textContent = 'No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.'; };
+const fail = () => { lt.textContent = T('No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.', 'The 3D model could not load. Reload the page to try again.'); };
 // packed model: gzip GLB, positions and indices stored as byte planes of zigzag deltas (unpacked here)
 const MODEL = 'car-faa4c22f.bin', MODEL_SIZE = 4877407;
 function unpack(buf) {
@@ -878,11 +910,11 @@ async function loadPacked() {
   const counted = new ReadableStream({async pull(c) {
     const {done, value} = await rd.read(); if (done) return c.close();
     got += value.length; c.enqueue(value);
-    lt.textContent = `Cargando el carro… ${(got / 1e6).toFixed(1)} de ${(MODEL_SIZE / 1e6).toFixed(1)} MB`;
+    lt.textContent = T('Cargando el carro… ', 'Loading the car… ') + `${(got / 1e6).toFixed(1)} ${T('de', 'of')} ${(MODEL_SIZE / 1e6).toFixed(1)} MB`;
     lp.style.width = Math.min(100, 100 * got / MODEL_SIZE) + '%';
   }});
   const buf = await new Response(counted.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  lt.textContent = 'Armando el modelo 3D…';
+  lt.textContent = T('Armando el modelo 3D…', 'Building the 3D model…');
   new THREE.GLTFLoader().parse(unpack(buf), '', onModel, fail);
 }
 (async () => {
@@ -894,10 +926,10 @@ async function loadPacked() {
     for (;;) {
       const {done, value} = await rd.read(); if (done) break;
       chunks.push(value); got += value.length;
-      lt.textContent = `Cargando el carro… ${(got / 1e6).toFixed(1)} de ${(total / 1e6).toFixed(0)} MB`;
+      lt.textContent = T('Cargando el carro… ', 'Loading the car… ') + `${(got / 1e6).toFixed(1)} ${T('de', 'of')} ${(total / 1e6).toFixed(0)} MB`;
       lp.style.width = Math.min(100, 100 * got / total) + '%';
     }
-    lt.textContent = 'Armando el modelo 3D…';
+    lt.textContent = T('Armando el modelo 3D…', 'Building the 3D model…');
     const txt = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
     const gl = JSON.parse(txt);
     const u = gl.buffers[0].uri, raw = atob(u.slice(u.indexOf(',') + 1)), bin = new Uint8Array(raw.length);
@@ -948,6 +980,10 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) spin(false);
 }
 const FLOW_MM = {"ac":[[3850,793,450],[3850,720,450],[3850,720,300],[3750,720,300],[3750,525,300],[3750,525,120],[3420,525,120],[3420,575,120],[3100,575,120],[3100,500,120],[2965,500,60],[2715,425,60],[1000,425,60],[800,425,150],[745,425,150],[745,425,380],[745,297,380]],"loop":[[700,270,330],[700,350,330],[700,350,150],[800,350,150],[1000,350,60],[2715,350,60],[2965,210,60],[3000,210,225],[3430,210,225],[3430,355,225],[3430,355,307],[3990,355,307],[3990,355,194],[3995,223,194],[3995,223,219],[4012,223,219],[4132,223,219],[4150,223,219],[4150,223,307],[4150,-400,307],[3651,-400,307],[3651,-198,307],[3651,-198,297],[4115,-2,297],[4115,-2,307],[4115,90,307],[4115,90,297],[4040,98,297],[4040,98,307],[4040,370,307],[3415,370,307],[3415,370,225],[3415,225,225],[3000,225,225],[2965,225,60],[2715,365,60],[1000,365,60],[800,365,150],[700,365,150],[700,365,330],[700,420,330],[-35,420,330],[-35,170,320],[12,170,320],[42,290,620],[42,290,626],[13,290,626],[13,290,500],[-35,290,500],[-35,435,500],[-35,435,345],[715,435,345],[715,395,345],[715,395,150],[800,395,150],[1000,395,60],[2715,395,60],[2965,255,60],[3000,255,225],[3385,255,225],[3385,400,225],[3385,400,307],[4100,400,307],[4100,400,194],[4010,385,194],[4010,385,307],[3400,385,307],[3400,385,225],[3400,240,225],[3000,240,225],[2965,240,60],[2715,380,60],[1000,380,60],[800,380,150],[685,380,150],[685,380,330],[685,270,330]],"lv1":[[4168,80,88],[4168,80,307],[4168,448,307],[3370,448,307],[3370,448,225],[3370,270,225],[3000,270,225],[2965,270,60],[2715,410,60],[1000,410,60],[800,410,150],[730,410,150],[730,410,360],[730,450,360],[-50,450,360],[-50,60,420],[10,60,420]],"lv2":[[730,410,360],[750,410,360],[750,297,360]]};
 // energy flow: dots run along the real cable routes (Fusion mm -> metres, y up)
+const FLOW_TXT_EN = {
+  carga: '<i style="background:#ffd23a"></i>AC current: J1772 plug in the fuel door → cable to the PDM charger. <i style="background:#3cff7a"></i>DC current: PDM → junction box (J/B) → fuse → box C → safety disconnect (the plug you pull by hand) → box A → back to the J/B. <i style="background:#4aa3ff"></i>BMS, CAN and 12 V.',
+  manejo: '<i style="background:#ff8a1a"></i>DC current: box C and box A → fuse and J/B → inverter. <i style="background:#ff3b3b"></i>3-phase AC current: inverter → motor. <i style="background:#4aa3ff"></i>BMS, CAN and 12 V.'
+};
 const FLOW_TXT = {
   carga: '<i style="background:#ffd23a"></i>Corriente alterna: enchufe J1772 en la tapa de gasolina → cable al cargador del PDM. <i style="background:#3cff7a"></i>Corriente directa: PDM → caja de unión (J/B) → fusible → caja C → corte de seguridad (el tapón que se quita a mano) → caja A → regresa a la J/B. <i style="background:#4aa3ff"></i>BMS, CAN y 12 V.',
   manejo: '<i style="background:#ff8a1a"></i>Corriente directa: caja C y caja A → fusible y J/B → inversor. <i style="background:#ff3b3b"></i>Corriente alterna de 3 fases: inversor → motor. <i style="background:#4aa3ff"></i>BMS, CAN y 12 V.'
@@ -1113,7 +1149,7 @@ function flowShow() {
   flowSets.lv.forEach(S => { S.ghost.visible = flowOn; if (!flowOn) S.m.visible = false; });
   schDraw();
   flowBox.querySelectorAll('[data-fm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fm === flowMode));
-  document.getElementById('flowTxt').innerHTML = FLOW_TXT[flowMode] || '';
+  document.getElementById('flowTxt').innerHTML = (LANG === 'en' ? FLOW_TXT_EN : FLOW_TXT)[flowMode] || '';
 }
 function flowSet(on) {
   if (!carRoot) return;
@@ -1138,9 +1174,21 @@ function flowLook(on) {
   }
 }
 flowBtn.addEventListener('click', () => flowSet(!flowOn));
-document.getElementById('flowExit').addEventListener('click', () => flowSet(false));
+document.getElementById('flowExit').addEventListener('click', () => { flowSet(false); goHome(); });
 flowBox.querySelectorAll('[data-fm]').forEach(b => b.addEventListener('click', () => { flowMode = b.dataset.fm; flowLook(true); flowShow(); }));
 // simple diagram: one glowing line runs from start to finish, then again
+const SCH_EN = {
+  carga: {t: '🔌 Charging', c: '#3cff7a',
+    lead: 'House power comes in at the plug, the charger turns it into DC and fills both battery boxes.',
+    n: [['J1772 plug', 'in the fuel door: house power comes in (AC)'], ['PDM: charger', 'turns AC → DC'], ['J/B (+)', 'contactor and fuse'],
+        ['Box C', '11 modules fill up'], ['Safety disconnect', 'plug that joins the two boxes'], ['Box A', '5 modules fill up'], ['J/B (−)', 'the current returns to the charger']],
+    end: '↺ Closed circuit: it keeps going until the battery is full.'},
+  manejo: {t: '🚗 Driving', c: '#ff8a1a',
+    lead: 'Energy leaves the boxes, the inverter turns it into AC and the motor turns the wheels.',
+    n: [['Box C', '11 modules supply the energy'], ['J/B (+)', 'fuse and contactor'], ['Inverter', 'turns DC → 3-phase AC'], ['Leaf motor', 'moves the car'],
+        ['J/B (−)', 'the current returns'], ['Box A', '5 modules'], ['Safety disconnect', 'plug that joins the two boxes: back to box C']],
+    end: '↺ Closed circuit: pull the plug and everything shuts off.'}
+};
 const SCH = {
   carga: {t: '🔌 Cargando', c: '#3cff7a',
     lead: 'La corriente de la casa entra por el enchufe, el cargador la cambia a DC y llena las dos cajas de baterías.',
@@ -1157,7 +1205,7 @@ let schOn = false, schStep = -1;
 const schBox = document.getElementById('sch'), schList = document.getElementById('schList'), schBtn = document.getElementById('schBtn');
 function schDraw() {
   schBox.hidden = !(flowOn && schOn); schBtn.setAttribute('aria-pressed', schOn);
-  const S = SCH[flowMode] || SCH.carga; document.getElementById('schT').textContent = S.t;
+  const SS = LANG === 'en' ? SCH_EN : SCH, S = SS[flowMode] || SS.carga; document.getElementById('schT').textContent = S.t;
   schBox.style.setProperty('--sc', S.c);
   document.getElementById('schLead').textContent = S.lead; document.getElementById('schEnd').textContent = S.end;
   schList.innerHTML = S.n.map((p, i) => `<li><i>${i + 1}</i><b>${p[0]}</b><small>${p[1]}</small></li>`).join('');
@@ -1199,8 +1247,11 @@ function modList() {
   }));
   return out;
 }
-const FILL_G = new THREE.MeshBasicMaterial({color: 0x3cff7a, transparent: true, opacity: 0.3, depthTest: false, toneMapped: false});
-const FILL_O = new THREE.MeshBasicMaterial({color: 0xff8a1a, transparent: true, opacity: 0.3, depthTest: false, toneMapped: false});
+// stronger fill so the charge level reads clearly through the body (Ed, 22 Dec 2026; was 0.3)
+const FILL_G = new THREE.MeshBasicMaterial({color: 0x14e85c, transparent: true, opacity: 0.72, depthTest: false, toneMapped: false});
+const FILL_O = new THREE.MeshBasicMaterial({color: 0xff7a00, transparent: true, opacity: 0.72, depthTest: false, toneMapped: false});
+// the empty part of each module: a faint full-height outline, so you see how full it is
+const SHELL_M = new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.35, depthTest: false, toneMapped: false});
 // a bright outline on each module's fill, so every module reads on its own
 const EDGE_G = new THREE.LineBasicMaterial({color: 0x9dffbf, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false});
 const EDGE_O = new THREE.LineBasicMaterial({color: 0xffc27a, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false});
@@ -1212,6 +1263,8 @@ function fillBuild() {
     const f = new THREE.Mesh(FILL_BOX, FILL_G), e = new THREE.LineSegments(FILL_EDGE, EDGE_G);
     e.renderOrder = 19; f.add(e); f.userData.edge = e;
     f.position.set(m.c.x, m.bb.min.y, m.c.z); f.scale.set(m.sz.x * 0.9, 0.001, m.sz.z * 0.9); f.renderOrder = 18; f.visible = false; // 0.9: a gap shows between modules
+    const sh = new THREE.LineSegments(FILL_EDGE, SHELL_M); sh.renderOrder = 17; sh.visible = false;
+    sh.position.copy(f.position); sh.scale.set(f.scale.x, m.sz.y * 1.02, f.scale.z); carRoot.add(sh); f.userData.shell = sh;
     carRoot.add(f); fills.push({f, h: m.sz.y * 1.02, l0: 0.05 * ((i * 7) % 11) / 10}); // starts near empty, modules a little uneven
   });
 }
@@ -1234,7 +1287,8 @@ function driveTint(l) { // null puts the normal orange back
   return '#' + c.getHexString();
 }
 function fillSet(lv, orange) {
-  fills.forEach((F, i) => { const v = typeof lv === 'function' ? lv(F, i) : lv;
+  const on = typeof lv === 'function' || lv > 0;
+  fills.forEach((F, i) => { const v = typeof lv === 'function' ? lv(F, i) : lv; F.f.userData.shell.visible = on;
     F.f.visible = v > 0.002; F.f.scale.y = Math.max(0.001, F.h * v); F.f.material = orange ? FILL_O : FILL_G; F.f.userData.edge.material = orange ? EDGE_O : EDGE_G; });
 }
 // the 4 wheels come as one mesh: split them so each one turns on its own axle
@@ -1279,11 +1333,11 @@ const WH_KM = (CAR.crr * CAR.m * 9.81 + 0.5 * CAR.rho * CAR.cd * CAR.a * (CAR.km
 const whAt = (m, cd, a, kmh) => (CAR.crr * m * 9.81 + 0.5 * CAR.rho * cd * a * (kmh / 3.6) ** 2) / 3.6 / CAR.eta;
 const LEAF_EPA_KM = 346, K_REAL = LEAF_EPA_KM / (59 * 1000 / whAt(1804, 0.28, 2.3, 80));
 const WH_REAL = whAt(CAR.m, CAR.cd, CAR.a, 80) / K_REAL; // ~290 Wh/km in real use
-const fmt1 = x => x.toFixed(1).replace('.', ',');
+const fmt1 = x => LANG === 'en' ? x.toFixed(1) : x.toFixed(1).replace('.', ',');
 const TOUR = [
-  {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo'},
-  {v: 'rear', m: null, d: 3, h: '2 · Seguro', s: 'Corte de seguridad: un tapón que se quita a mano y apaga el alto voltaje. También fusible principal y contactores', safe: true},
-  {v: 'front', m: 'manejo', d: 22, h: '3 · Manejar', s: 'Módulos → motor → ruedas: la batería completa para el día'}
+  {v: 'rear', m: 'carga', d: 20, h: '1 · Cargar', s: 'Cargador → enchufe → cada módulo, se llenan parejo', hEn: '1 · Charge', sEn: 'Charger → plug → every module, they fill evenly'},
+  {v: 'rear', m: null, d: 3, h: '2 · Seguro', s: 'Corte de seguridad: un tapón que se quita a mano y apaga el alto voltaje. También fusible principal y contactores', hEn: '2 · Safe', sEn: 'Safety disconnect: a plug you pull by hand that cuts the high voltage. Plus a main fuse and contactors', safe: true},
+  {v: 'front', m: 'manejo', d: 22, h: '3 · Manejar', s: 'Módulos → motor → ruedas: la batería completa para el día', hEn: '3 · Drive', sEn: 'Modules → motor → wheels: the full battery for the day'}
 ];
 const LV_DRIVE = 0.05; // the day stops at 5 % to protect the battery (Ed, 20 Dec 2026)
 // usable capacity not measured yet: 59 kWh (ev-database usable) to 62 kWh (Nissan nominal)
@@ -1303,7 +1357,7 @@ let tourOn = false, tourT = 0, tourI = -1, tourDone = false, tourRegen = false, 
 const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
 function tourScene(i) {
   const S = TOUR[i]; tourI = i; tourRegen = false; driveTint(null);
-  document.getElementById('tourH').textContent = S.h; document.getElementById('tourS').textContent = S.s;
+  document.getElementById('tourH').textContent = tx(S, 'h'); document.getElementById('tourS').textContent = tx(S, 's');
   if (!tourUserCam) camTo(S.v, 2.5);
   if (S.m) { flowOn = true; flowMode = S.m; flowT0 = nowT; flowDur = S.d - FLOW_HOLD; } else flowOn = false;
   flowShow(); tourPct.hidden = !S.m && !S.safe; safeOn(!!S.safe);
@@ -1316,9 +1370,12 @@ function tourStart() {
   setRear(false); spin(false); fillBuild(); wheelSplit(); wheelAng = 0; wheelW = 0; // solid car: neon and fill draw on top
   document.body.classList.add('tour'); tourBox.hidden = false;
   document.getElementById('tourEnd').hidden = true; document.getElementById('tourTip').hidden = false;
-  tourOn = true; tourDone = false; tourUserCam = false; tourT = nowT; tourTick.sw = 0; tourScene(0);
+  clearTimeout(tourHomeT); tourOn = true; tourDone = false; tourUserCam = false; tourT = nowT; tourTick.sw = 0; tourScene(0);
 }
+const TOUR_HOME_S = 6; let tourHomeT = 0;
+function tourHome() { tourStop(); goHome(); }
 function tourStop() {
+  clearTimeout(tourHomeT);
   tourOn = false; tourBox.hidden = true; document.body.classList.remove('tour');
   if (station) station.visible = false;
   if (city) city.visible = false;
@@ -1332,7 +1389,9 @@ function tourTick(t) {
   let e = (t - tourT) / 1000, i = 0;
   while (i < TOUR.length && e >= TOUR[i].d) { e -= TOUR[i].d; i++; }
   if (i >= TOUR.length) { tourDone = true; flowOn = false; flowShow(); wheelW = 0; // stopped: no current, wheels still
-    document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true; return; }
+    document.getElementById('tourEnd').hidden = false; document.getElementById('tourTip').hidden = true;
+    // always back home: after a short look at the result the tour closes to the home view (Ed, 22 Dec 2026)
+    clearTimeout(tourHomeT); tourHomeT = setTimeout(() => { if (tourOn && tourDone) tourHome(); }, TOUR_HOME_S * 1000); return; }
   if (i !== tourI) { tourScene(i); tourTick.sw = 0; }
   const f = Math.min(1, e / (TOUR[i].d - FLOW_HOLD)), ez = f * f * (3 - 2 * f), m = TOUR[i].m;
   const dt = Math.min(0.1, (t - (tourTick.p || t)) / 1000); tourTick.p = t;
@@ -1345,8 +1404,8 @@ function tourTick(t) {
     fillSet(F => F.l0 + (1 - F.l0) * ez, false);
     lvl = fills.reduce((q, F) => q + F.l0 + (1 - F.l0) * ez, 0) / fills.length;
     const lvl0 = fills.reduce((q, F) => q + F.l0, 0) / fills.length;
-    txt = '<span><i>' + fmt1(PACK * lvl) + '</i>kWh en la batería</span><span><i>' + hm((lvl - lvl0) * CHG_FULL_H) + '</i>enchufado</span>'; wheelW = 0;
-    note = '<em>cargador del Leaf ' + fmt1(CHG_KW) + ' kW · de 0 a 100 % ≈ ' + hm(CHG_FULL_H) + '</em>';
+    txt = '<span><i>' + fmt1(PACK * lvl) + '</i>' + T('kWh en la batería', 'kWh in the battery') + '</span><span><i>' + hm((lvl - lvl0) * CHG_FULL_H) + '</i>' + T('enchufado', 'plugged in') + '</span>'; wheelW = 0;
+    note = '<em>' + T('cargador del Leaf ', 'Leaf charger ') + fmt1(CHG_KW) + T(' kW · de 0 a 100 % ≈ ', ' kW · 0 to 100 % ≈ ') + hm(CHG_FULL_H) + '</em>';
   } else if (m === 'manejo') {
     // drive with braking: every P s the car brakes for R s and the motor charges the battery (regen, green)
     const D = TOUR[i].d - FLOW_HOLD, P = 6, R = 1.8, nR = Math.floor((D - 1) / P), BUMP = 0.006; // BUMP: illustrative % back per stop
@@ -1357,19 +1416,19 @@ function tourTick(t) {
     lvl = 1 - ((1 - LV_DRIVE) + nR * BUMP) * fd + BUMP * done;              // still ends at the 5 % cut
     if (inR !== tourRegen) { // braking keeps the same colour now: only the text and the small % bump show it
       tourRegen = inR;
-      document.getElementById('tourS').textContent = inR ? 'Frenando: el motor frena el carro y carga la batería (regeneración)' : TOUR[i].s;
+      document.getElementById('tourS').textContent = inR ? T('Frenando: el motor frena el carro y carga la batería (regeneración)', 'Braking: the motor slows the car and charges the battery (regen)') : tx(TOUR[i], 's');
     }
     fillSet(lvl, false); fills.forEach(F => { F.f.material = FILL_L; F.f.userData.edge.material = EDGE_L; });
     tourCol = driveTint(lvl);
     wheelW = inR ? Math.max(3, wheelW - dt * 5) : Math.min(9, wheelW + dt * 4);
     const rng = W => PACK_USE.map(k => Math.round(k * (1 - LV_DRIVE) * 100 / W) * 10).join('–'); // range down to the 5 % cut
     const kmEnd = (PACK_USE[0] + PACK_USE[1]) / 2 * (1 - LV_DRIVE) * 1000 / WH_REAL;
-    txt = '<span><i>' + Math.round(kmEnd * (drv + done * R * 0.5) / (Dd + nR * R * 0.5)) + '</i>km recorridos</span><span><i>≈' + rng(WH_REAL) + '</i>km hasta el 5 %</span>';
-    note = '<em>≈' + Math.round(WH_REAL) + ' Wh/km reales (factor ' + Math.round(K_REAL * 100) + ' %: Leaf e+ 346 km EPA vs 474 km con esta fórmula) · a ' + CAR.kmh + ' km/h constante ≈' + rng(WH_KM) + ' km · 3.000 kg · ' + PACK_USE.join('–') + ' kWh útiles (sin medir) · se para al 5 % para cuidar la batería</em>';
+    txt = '<span><i>' + Math.round(kmEnd * (drv + done * R * 0.5) / (Dd + nR * R * 0.5)) + '</i>' + T('km recorridos', 'km driven') + '</span><span><i>≈' + rng(WH_REAL) + '</i>' + T('km hasta el 5 %', 'km to 5 %') + '</span>';
+    note = '<em>≈' + Math.round(WH_REAL) + T(' Wh/km reales (factor ', ' Wh/km real (factor ') + Math.round(K_REAL * 100) + T(' %: Leaf e+ 346 km EPA vs 474 km con esta fórmula) · a ', ' %: Leaf e+ 346 km EPA vs 474 km with this formula) · at ') + CAR.kmh + T(' km/h constante ≈', ' km/h steady ≈') + rng(WH_KM) + T(' km · 3.000 kg · ', ' km · 3,000 kg · ') + PACK_USE.join('–') + T(' kWh útiles (sin medir) · se para al 5 % para cuidar la batería', ' kWh usable (not measured) · stops at 5 % to protect the battery') + '</em>';
   } else {
     // right after charging: the pack is full, and pulling the MSD does not take any of it
     fillSet(1, false); wheelW = Math.max(0, wheelW - dt * 3);
-    lvl = 1; txt = '<span><i>≈220 V</i>caja C (61 en serie)</span><span><i>≈130 V</i>caja A (35 en serie)</span>';
+    lvl = 1; txt = '<span><i>≈220 V</i>' + T('caja C (61 en serie)', 'box C (61 in series)') + '</span><span><i>≈130 V</i>' + T('caja A (35 en serie)', 'box A (35 in series)') + '</span>';
     // no note here (Ed, 20 Dec 2026): the big word and the two voltages say enough
     safeGlow.forEach(g => { g.material.opacity = 0.55 + 0.45 * Math.sin(t / 160); g.scale.setScalar(1.12); });
   }
@@ -1380,9 +1439,27 @@ function tourTick(t) {
   // charging fades the body so only battery, motor and wiring show; driving brings it back, mirror image
   const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.8))) * 50) / 50; // solid up to 10 %, 85 % see-through from 90 %; 2 % steps so it doesn't rebuild every frame
   if (want !== tourOp) { tourOp = want; applyOp(); }
-  tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : 'Corte') + '<small>' + txt + '</small>' + note;
+  tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : T('Corte', 'Cut-off')) + '<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
+const langBtn = document.getElementById('langBtn');
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-en]').forEach(el => {
+    if (el.dataset.es === undefined) el.dataset.es = el.innerHTML;
+    el.innerHTML = LANG === 'en' ? el.dataset.en : el.dataset.es;
+  });
+  langBtn.textContent = LANG === 'en' ? '🇪🇸 ES' : '🇺🇸 EN'; langBtn.setAttribute('aria-label', LANG === 'en' ? 'Español' : 'English');
+  lay.querySelectorAll('button[data-l]').forEach(b => { const l = LAYERS.find(x => x.k === b.dataset.l); if (l) b.lastChild.textContent = tx(l, 't'); });
+  const rb = document.getElementById('rearBtn'); if (rb) rb.lastChild.textContent = T('Atrás transparente', 'See-through rear');
+  if (list.length) { const open = !sheet.hidden; buildSheet(); setSheet(open); }
+  if (cur >= 0 && !nowBox.hidden) nowName.textContent = `${pName(list[cur])}  (${cur + 1}/${list.length})`;
+  if (flowG) flowShow();
+  if (asmOn) asmApply(+asmRange.value);
+  if (tourOn && tourI >= 0) { document.getElementById('tourH').textContent = tx(TOUR[tourI], 'h'); if (!tourRegen) document.getElementById('tourS').textContent = tx(TOUR[tourI], 's'); }
+}
+langBtn.addEventListener('click', e => { e.stopPropagation(); LANG = LANG === 'en' ? 'es' : 'en'; try { localStorage.setItem('ply55lang', LANG); } catch (e2) {} applyLang(); });
+applyLang();
 window.ply55 = {get wheels() { return wheels; }, get fills() { return fills; }, get car() { return carRoot; }, get cam() { return cam; }}; // read-only, for checks
 document.getElementById('tourAgain').addEventListener('click', e => { e.stopPropagation(); tourStart(); });
 document.getElementById('tourTech').addEventListener('click', e => {
@@ -1392,7 +1469,7 @@ document.getElementById('tourTech').addEventListener('click', e => {
 // dragging rotates the car; the tour keeps running and stops moving the camera so the visitor keeps control
 let tourUserCam = false;
 document.getElementById('view').addEventListener('pointerdown', () => { if (tourOn) { camTw = null; tourUserCam = true; } });
-document.getElementById('tourX').addEventListener('click', e => { e.stopPropagation(); tourStop(); });
+document.getElementById('tourX').addEventListener('click', e => { e.stopPropagation(); tourHome(); });
 let flowT0 = 0, nowT = 0, flowDur = 0;
 // a neon "comet" runs from start to finish; once the current has passed a point the line there clears
 function growSeq(list, t, dur) {
