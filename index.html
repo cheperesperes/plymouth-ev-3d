@@ -51,7 +51,7 @@ body:not(.min) #zoom,body.keep #zoom{bottom:calc(env(safe-area-inset-bottom) + v
 #now b{flex:1;font-size:15px;line-height:1.2;text-align:center;padding:0 4px}
 #now button{width:44px;padding:0;justify-content:center;font-size:18px}
 #partsBtn[aria-expanded=true]{background:var(--sky);border-color:var(--sky);color:#fff}
-#asm{display:grid;gap:6px}
+#asm{display:grid;gap:6px}#asmBig{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}#asmBig[hidden]{display:none}#asmBig i{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.96);color:#0f9f45;font-style:normal;font-size:38px;padding-left:6px;box-sizing:border-box;box-shadow:0 0 0 10px rgba(11,22,28,.55),0 8px 30px rgba(0,0,0,.5);animation:asmPulse 1.8s ease-in-out infinite}#asmBig b{font-size:16px;padding:6px 14px;border-radius:20px;background:rgba(11,22,28,.78)}#asmBig:active i{transform:scale(.94)}@keyframes asmPulse{50%{box-shadow:0 0 0 16px rgba(11,22,28,.3),0 8px 30px rgba(0,0,0,.5)}}@media(max-width:480px){#asmBig i{width:78px;height:78px;font-size:32px}#asmBig b{font-size:14px}}
 #sch{position:absolute;top:140px;left:12px;width:min(60vw,250px);background:rgba(10,16,22,.78);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px 4px;z-index:6;color:#fff}#sch[hidden]{display:none}
 /* step list (Ed, 20 Dec 2026): numbered, top to bottom, each step lights as the current reaches it */
 #sch{width:min(calc(100vw - 24px),340px);padding:10px 12px}
@@ -210,6 +210,7 @@ body.parts #zoom,body.parts #opac{display:none}
 </div></div>
 <button id="menuBtn" aria-expanded="false" aria-label="Mostrar u ocultar el menú">☰ Menú</button>
 <div id="hint" data-en="Drag to rotate<br>Pinch, wheel or + and − to zoom<br>Two fingers, right-click, arrows or ✥ to move">Arrastra para girar<br>Pellizca, usa la rueda o + y − para acercar<br>Dos dedos, clic derecho, flechas o ✥ para mover</div>
+<button id="asmBig" hidden aria-label="Reproducir el armado completo"><i>▶</i><b data-en="Watch the build">Ver el armado</b></button>
 <div id="zoom" aria-label="Acercar y alejar"><button id="home" aria-label="Ver el carro completo" title="Ver todo" data-en="⌂&lt;small&gt;Home&lt;/small&gt;">⌂<small>Inicio</small></button><button id="zin" aria-label="Acercar" data-en="+&lt;small&gt;Zoom in&lt;/small&gt;">+<small>Acercar</small></button><button id="zout" aria-label="Alejar" data-en="−&lt;small&gt;Zoom out&lt;/small&gt;">−<small>Alejar</small></button><button id="pan" aria-pressed="false" aria-label="Mover: arrastra para desplazar" title="Mover" data-en="✥&lt;small&gt;Move&lt;/small&gt;">✥<small>Mover</small></button><button id="measure" aria-pressed="false" aria-label="Medir: toca dos puntos" title="Medir" data-en="📏&lt;small&gt;Measure&lt;/small&gt;">📏<small>Medir</small></button><button id="xray" aria-pressed="false" aria-label="Ver por dentro la parte de atrás" title="Ver por dentro" data-en="◐&lt;small&gt;Inside&lt;/small&gt;">◐<small>Por dentro</small></button><button id="vr" hidden aria-label="Ver en realidad virtual con visor" title="Realidad virtual" data-en="🥽&lt;small&gt;VR&lt;/small&gt;">🥽<small>Visor VR</small></button></div>
 <div id="opac" role="group" aria-label="Transparencia de todo el carro"><small class="cap" data-en="Transparency">Transparencia</small><div class="r"><button id="opDn" aria-label="Menos transparente" title="Más sólido">−</button><b id="opVal" aria-live="polite">0 %</b><button id="opUp" aria-label="Más transparente" title="Más transparente">+</button></div></div>
 <div id="mpanel" hidden aria-label="Medidas guardadas">
@@ -688,6 +689,9 @@ asmPlay.addEventListener('click', () => {
   if (+asmRange.value >= STEPS.length) asmRange.value = 0;
   playing = !playing; asmPlay.textContent = playing ? '❚❚' : '▶';
 });
+const asmBig = document.getElementById('asmBig');
+asmBig.addEventListener('click', () => { if (!playing) asmPlay.click(); });
+function asmBigSync() { const show = asmOn && !playing && +asmRange.value < STEPS.length - 0.001; if (asmBig.hidden === show) asmBig.hidden = !show; }
 let lastT = 0;
 // while playing, the camera glides to keep what is built so far, plus the part coming in, filling the screen
 let stepBB = [];
@@ -710,7 +714,7 @@ function asmFollow(v, dt) {
   cam.position.copy(ctl.target).addScaledVector(dir, cur + (dist - cur) * k);
 }
 function asmTick(t) {
-  asmFlowTick(t);
+  asmFlowTick(t); asmBigSync();
   const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
   if (asmOn && playing) {
     const v = Math.min(STEPS.length, +asmRange.value + dt * 0.55);
