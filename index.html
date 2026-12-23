@@ -222,7 +222,7 @@ body.parts #zoom,body.parts #opac{display:none}
 <div id="mtip" hidden data-en="Tap the first point">Toca el primer punto</div>
 <div id="load"><div><span id="lt" data-en="Loading the car…">Cargando el carro…</span><i><s id="lp"></s></i></div></div>
 <div id="sch" hidden><div class="h"><span id="schT"></span><button id="schX" aria-label="Cerrar el esquema">✕</button></div><p id="schLead"></p><ol id="schList" aria-label="Paso a paso de la corriente"></ol><p id="schEnd"></p></div>
-<div id="tour" hidden><div class="vb l" id="vbBat" hidden><b id="vbBatV"></b><span class="t"><i id="vbBatI"></i></span><span data-en="🔋<br>Battery">🔋<br>Batería</span></div><div class="vb r" id="vbSpd" hidden><b id="vbSpdV"></b><span class="t"><i id="vbSpdI" style="background:#4aa3ff"></i></span><span data-en="🚗<br>km/h">🚗<br>km/h</span></div><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain" data-en="▶ Watch again">▶ Ver otra vez</button><button id="tourTech" data-en="See technical details">Ver detalles técnicos</button></div><div class="tip" id="tourTip" data-en="Drag to rotate the car">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido" data-en="✕ Exit">✕ Salir</button></div>
+<div id="tour" hidden><div class="vb l" id="vbBat" hidden><b id="vbBatV"></b><span class="t"><i id="vbBatI"></i></span><span data-en="🔋<br>Battery">🔋<br>Batería</span></div><div class="vb r" id="vbSpd" hidden><b id="vbSpdV"></b><span class="t"><i id="vbSpdI"></i></span><span data-en="🚗<br>km left">🚗<br>km<br>disponibles</span></div><div class="pct" id="tourPct"></div><div class="cap"><b id="tourH"></b><span id="tourS"></span></div><div class="end" id="tourEnd" hidden><button id="tourAgain" data-en="▶ Watch again">▶ Ver otra vez</button><button id="tourTech" data-en="See technical details">Ver detalles técnicos</button></div><div class="tip" id="tourTip" data-en="Drag to rotate the car">Arrastra para girar el carro</div><button id="tourX" aria-label="Salir del recorrido" data-en="✕ Exit">✕ Salir</button></div>
 <div id="sheet" hidden aria-label="Lista de piezas"></div>
 <nav id="bar" aria-label="Controles del visor">
   <div id="asm" hidden><div class="top"><button id="asmPlay" aria-label="Reproducir ensamblaje">▶</button><b id="asmStep"></b><button id="asmExit" aria-label="Salir del ensamblaje">✕</button></div><p id="asmNote" hidden></p>
@@ -1470,11 +1470,12 @@ function tourTick(t) {
   const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.25))) * 50) / 50; // solid up to 10 %, 85 % see-through from 35 % (faster, Ed 22 Dec 2026); 2 % steps so it doesn't rebuild every frame
   if (want !== tourOp) { tourOp = want; applyOp(); }
   // two bars instead of the big %, one on each side of the screen, on phones and computers (Ed, 22 Dec 2026): battery fills while charging and drains while driving, speed does the opposite.
-  // Speed is illustrative: the 60 km/h steady speed of the range estimate (CAR.kmh, DESIGN), scaled by how fast the wheels turn (braking slows it).
-  const kmh = m === 'manejo' ? Math.round(CAR.kmh * wheelW / 9) : 0;
   const side = !!m; vbBat.hidden = vbSpd.hidden = !side; // side bars on phones and computers (Ed, 22 Dec 2026)
   if (side) { vbBatV.textContent = Math.round(lvl * 100) + '%'; vbBatI.style.height = Math.round(lvl * 100) + '%'; vbBatI.style.background = pc;
-    vbSpdV.textContent = kmh; vbSpdI.style.height = Math.min(100, kmh) + '%'; }
+    // right bar = km still available down to the 5 % cut (Ed, 22 Dec 2026): fills with the battery while charging, empties while driving.
+    // CALCULATED: mean usable kWh (PACK_USE, not measured) x share above 5 % / WH_REAL, the same basis as 'km to 5 %'.
+    const kmFull = (PACK_USE[0] + PACK_USE[1]) / 2 * (1 - LV_DRIVE) * 1000 / WH_REAL, kmA = Math.max(0, (lvl - LV_DRIVE) / (1 - LV_DRIVE)) * kmFull;
+    vbSpdV.textContent = Math.round(kmA); vbSpdI.style.height = Math.round(100 * kmA / kmFull) + '%'; vbSpdI.style.background = pc; }
   const big = side ? '' : (m ? Math.round(lvl * 100) + '%' : T('Corte', 'Cut-off'));
   tourPct.innerHTML = big + '<small>' + txt + '</small>' + note;
 }
