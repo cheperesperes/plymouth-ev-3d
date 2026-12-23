@@ -917,7 +917,7 @@ function onModel(g) {
 }
 const fail = () => { lt.textContent = T('No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.', 'The 3D model could not load. Reload the page to try again.'); };
 // packed model: gzip GLB, positions and indices stored as byte planes of zigzag deltas (unpacked here)
-const MODEL = 'car-8a84f492.bin', MODEL_SIZE = 4909738;
+const MODEL = 'car-5ffe4d57.bin', MODEL_SIZE = 4909723;
 function unpack(buf) {
   const dv = new DataView(buf), jl = dv.getUint32(12, true);
   const gl = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 28 + jl;
