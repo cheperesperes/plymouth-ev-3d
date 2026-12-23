@@ -73,6 +73,7 @@ body.tour header,body.tour #bar,body.tour #zoom,body.tour #opac,body.tour #menuB
 #langBtn{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 14px);left:14px;height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.18);background:rgba(16,24,28,.72);color:#fff;font:600 14px system-ui,sans-serif;backdrop-filter:blur(8px)}
 #tourX{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;pointer-events:auto;height:40px;padding:0 14px;font-size:14px}
 #tour .end{display:flex;gap:10px;pointer-events:auto}#tour .end[hidden]{display:none}#tour .end button{font-size:16px;padding:0 18px;height:46px}#tour .tip{font-size:12px;color:#aeb9c2}
+#tour .tb{display:grid;grid-template-columns:78px 1fr 66px;align-items:center;gap:8px;width:min(340px,88vw);margin:0 auto 7px;font:600 12px/1.2 system-ui,sans-serif;color:#e8eef2;text-shadow:none;text-align:left}#tour .tb .t{height:12px;border-radius:6px;background:rgba(255,255,255,.16);overflow:hidden}#tour .tb .t i{display:block;height:100%;border-radius:6px;transition:width .25s linear}#tour .tb b{font:800 16px/1 system-ui,sans-serif;text-align:right;color:#fff}
 @media (max-width:480px){#tour .pct{font-size:36px}#tour .pct small i{font-size:17px}#tour .end button{font-size:14px;height:40px;padding:0 14px}#tour{gap:8px}}
 #flow{display:grid;gap:6px}#flow[hidden]{display:none}#flow .top{display:flex;gap:6px;align-items:center}#flow .top b{flex:1}#flow p{display:none}#flow i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 6px;vertical-align:middle}
 #asm[hidden]{display:none}
@@ -1383,6 +1384,7 @@ function safeOn(on) {
 }
 let tourOn = false, tourT = 0, tourI = -1, tourDone = false, tourRegen = false, tourCol = '#3cff7a';
 const tourBox = document.getElementById('tour'), tourPct = document.getElementById('tourPct');
+const PHONE = matchMedia('(max-width:600px)');
 function tourScene(i) {
   const S = TOUR[i]; tourI = i; tourRegen = false; driveTint(null);
   document.getElementById('tourH').textContent = tx(S, 'h'); document.getElementById('tourS').textContent = tx(S, 's');
@@ -1467,7 +1469,14 @@ function tourTick(t) {
   // charging fades the body so only battery, motor and wiring show; driving brings it back, mirror image
   const want = Math.round((1 - 0.85 * Math.min(1, Math.max(0, (lvl - 0.1) / 0.25))) * 50) / 50; // solid up to 10 %, 85 % see-through from 35 % (faster, Ed 22 Dec 2026); 2 % steps so it doesn't rebuild every frame
   if (want !== tourOp) { tourOp = want; applyOp(); }
-  tourPct.innerHTML = (m ? Math.round(lvl * 100) + '%' : T('Corte', 'Cut-off')) + '<small>' + txt + '</small>' + note;
+  // phones: two bars instead of the big % (Ed, 22 Dec 2026): battery fills while charging and drains while driving, speed does the opposite.
+  // Speed is illustrative: the 60 km/h steady speed of the range estimate (CAR.kmh, DESIGN), scaled by how fast the wheels turn (braking slows it).
+  const kmh = m === 'manejo' ? Math.round(CAR.kmh * wheelW / 9) : 0;
+  const big = m && PHONE.matches
+    ? '<div class="tb"><span>' + T('🔋 Batería', '🔋 Battery') + '</span><span class="t"><i style="width:' + Math.round(lvl * 100) + '%;background:' + pc + '"></i></span><b>' + Math.round(lvl * 100) + ' %</b></div>'
+      + '<div class="tb"><span>' + T('🚗 Velocidad', '🚗 Speed') + '</span><span class="t"><i style="width:' + Math.round(kmh) + '%;background:#4aa3ff"></i></span><b>' + kmh + ' km/h</b></div>'
+    : (m ? Math.round(lvl * 100) + '%' : T('Corte', 'Cut-off'));
+  tourPct.innerHTML = big + '<small>' + txt + '</small>' + note;
 }
 document.getElementById('tourBtn').addEventListener('click', tourStart);
 const langBtn = document.getElementById('langBtn');
