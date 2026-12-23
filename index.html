@@ -1369,8 +1369,17 @@ const TOUR = [
   {v: 'front', m: 'manejo', d: 22, h: '3 · Manejar', s: 'Módulos → motor → ruedas: la batería completa para el día', hEn: '3 · Drive', sEn: 'Modules → motor → wheels: the full battery for the day'}
 ];
 const LV_DRIVE = 0.05; // the day stops at 5 % to protect the battery (Ed, 20 Dec 2026)
+// Regen per stop (CALCULATED 22 Dec 2026, replaces the old illustrative 0.6 % = 363 Wh, which was ~3x the car's whole moving energy):
+// moving energy at CAR.kmh minus what rolling + air drag use while slowing at REGEN_DECEL, times REGEN_EFF.
+// REGEN_DECEL 1.5 m/s2 (ESTIMATE, normal stop) and REGEN_EFF 0.675 (ESTIMATE, middle of 0.6-0.75 motor+inverter+battery, not sourced).
+// Leaf regen power limit not sourced: a 60 km/h stop at 1.5 m/s2 needs ~75 kW peak, above the limit the friction brakes take the rest, so this is a best case.
+const REGEN_DECEL = 1.5, REGEN_EFF = 0.675;
+const REGEN_WH = (() => { const v = CAR.kmh / 3.6, s = v * v / (2 * REGEN_DECEL);
+  const loss = (CAR.crr * CAR.m * 9.81 + 0.5 * CAR.rho * CAR.cd * CAR.a * v * v / 2) * s; return (0.5 * CAR.m * v * v - loss) * REGEN_EFF / 3600; })();
+
 // usable capacity not measured yet: 59 kWh (ev-database usable) to 62 kWh (Nissan nominal)
 const PACK_USE = [59, 62];
+const REGEN_FRAC = REGEN_WH / ((PACK_USE[0] + PACK_USE[1]) / 2 * 1000); // ≈0.12 % of the pack per stop from 60 km/h
 // Leaf e+ onboard charger caps AC charging at 6.6 kW: 0-100 % takes about 10 h 45 min (ev-database.org, car 1144)
 const CHG_KW = 6.6, CHG_FULL_H = 10.75;
 const hm = h => { const t = Math.round(h * 60); return Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0'); };
@@ -1438,7 +1447,7 @@ function tourTick(t) {
     note = '<em>' + T('cargador del Leaf ', 'Leaf charger ') + fmt1(CHG_KW) + T(' kW · de 0 a 100 % ≈ ', ' kW · 0 to 100 % ≈ ') + hm(CHG_FULL_H) + '</em>';
   } else if (m === 'manejo') {
     // drive with braking: every P s the car brakes for R s and the motor charges the battery (regen, green)
-    const D = TOUR[i].d - FLOW_HOLD, P = 6, R = 1.8, nR = Math.floor((D - 1) / P), BUMP = 0.006; // BUMP: illustrative % back per stop
+    const D = TOUR[i].d - FLOW_HOLD, P = 6, R = 1.8, nR = Math.floor((D - 1) / P), BUMP = REGEN_FRAC; // share of the pack back per stop (CALCULATED, see REGEN_WH)
     const k = Math.floor(e / P), ph = e - k * P, inR = e < D && k < nR && ph > P - R;
     const done = Math.min(nR, k) + (inR ? (ph - (P - R)) / R : 0);           // braking stops done so far
     const drv = Math.min(e, D) - Math.min(nR, k) * R - (inR ? ph - (P - R) : 0), Dd = D - nR * R;
@@ -1446,7 +1455,7 @@ function tourTick(t) {
     lvl = 1 - ((1 - LV_DRIVE) + nR * BUMP) * fd + BUMP * done;              // still ends at the 5 % cut
     if (inR !== tourRegen) { // braking keeps the same colour now: only the text and the small % bump show it
       tourRegen = inR;
-      document.getElementById('tourS').textContent = inR ? T('Frenando: el motor frena el carro y carga la batería (regeneración)', 'Braking: the motor slows the car and charges the battery (regen)') : tx(TOUR[i], 's');
+      document.getElementById('tourS').textContent = inR ? T('Frenando: el motor frena el carro y devuelve ≈' + Math.round(REGEN_WH) + ' Wh a la batería (regeneración, de ' + CAR.kmh + ' km/h a 0)', 'Braking: the motor slows the car and puts ≈' + Math.round(REGEN_WH) + ' Wh back in the battery (regen, ' + CAR.kmh + ' km/h to 0)') : tx(TOUR[i], 's');
     }
     fillSet(lvl, false); fills.forEach(F => { F.f.material = FILL_L; F.f.userData.edge.material = EDGE_L; });
     tourCol = driveTint(lvl);
