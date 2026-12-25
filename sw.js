@@ -1,7 +1,7 @@
 // Offline copy of the viewer. The model file name changes with each new model, so it is kept forever (cache first);
 // the page loads fresh when there is internet (saved copy without it); libraries come from the copy and refresh in the background.
 const CACHE = 'plymouth-3d-v1';
-const MODEL = 'car-5ffe4d57.bin';
+const MODEL = 'car-633a7edf.bin';
 const FILES = ['./', 'index.html', MODEL, 'lib/three.min.js', 'lib/GLTFLoader.js', 'lib/OrbitControls.js', 'lib/RoomEnvironment.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {

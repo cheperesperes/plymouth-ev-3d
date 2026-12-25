@@ -447,7 +447,7 @@ const PARTS = [
   ['tunel', 'Pared de fuego y túnel', 'Chassis', 'Firewall and tunnel'], ['bolsillo', 'Bolsillo del PDM', 'Chassis', 'PDM pocket'], ['freno', 'Servofreno y bomba de freno', 'Chassis', 'Brake booster and master cylinder'],
   ['radiador', 'Radiador y soporte', 'Radiator', 'Radiator and support'],
   ['motor', 'Motor Nissan Leaf', 'Drivetrain', 'Nissan Leaf motor'], ['inversor', 'Inversor Leaf', 'Drivetrain', 'Leaf inverter'], ['pdm', 'PDM: cargador y 12 V', 'Drivetrain', 'PDM: charger and 12 V'],
-  ['acople', 'Acople motor–caja', 'Drivetrain', 'Motor–gearbox coupler'], ['placa_l', 'Placa adaptadora lado motor', 'Drivetrain', 'Adapter plate, motor side'], ['tubo', 'Tubo espaciador y sello', 'Drivetrain', 'Spacer tube and seal'], ['placa_t', 'Placa adaptadora lado caja', 'Drivetrain', 'Adapter plate, gearbox side'], ['soportes', 'Soportes del motor', 'Drivetrain', 'Motor mounts'],
+  ['acople', 'Junta motor–caja con anillo deslizante', 'Drivetrain', 'Motor–gearbox joint with slip ring'], ['placa_l', 'Placa adaptadora lado motor', 'Drivetrain', 'Adapter plate, motor side'], ['tubo', 'Anillos espaciadores', 'Drivetrain', 'Spacer rings'], ['placa_t', 'Placa adaptadora lado caja', 'Drivetrain', 'Adapter plate, gearbox side'], ['soportes', 'Soportes del motor', 'Drivetrain', 'Motor mounts'],
   ['caja', 'Caja Toyota', 'Drivetrain', 'Toyota gearbox'], ['cardan', 'Cardán', 'Drivetrain', 'Driveshaft'],
   ['bateria_a', 'Batería delantera A: 5 módulos, 22,7 kWh', 'Drivetrain', 'Front battery A: 5 modules, 22.7 kWh'], ['bateria_c', 'Batería trasera C: 11 módulos, 39,5 kWh', 'Drivetrain', 'Rear battery C: 11 modules, 39.5 kWh'],
   ['cables', 'Cables de alto voltaje y mazo BMS, CAN y 12 V (recorrido de referencia)', 'Drivetrain', 'High-voltage cables and BMS, CAN and 12 V harness (reference route)'],
@@ -578,10 +578,10 @@ addEventListener('keydown', e => {
 const STEPS = [
   {k: ['motor'], t: 'Motor Nissan Leaf (base)', tEn: 'Nissan Leaf motor (base)', d: [0, 0, 0]},
   {k: ['placa_l'], t: 'Placa adaptadora lado motor, a los espárragos M10', tEn: 'Motor-side adapter plate, onto the M10 studs', d: [0.35, 0, 0], cv: [0.55, 0.45, 1]},
-  {k: ['tubo'], t: 'Tubo espaciador y sello', tEn: 'Spacer tube and seal', d: [0.6, 0, 0], cv: [0.55, 0.45, 1]},
-  {k: ['acople'], t: 'Acople al eje del motor, con 2 prisioneros M8', tEn: 'Coupler onto the motor shaft, with 2 M8 set screws', d: [0.45, 0.35, 0], cv: [0.55, 0.5, 1]},
+  {k: ['tubo'], t: 'Anillos espaciadores, sin soldadura', tEn: 'Spacer rings, no welding', d: [0.6, 0, 0], cv: [0.55, 0.45, 1]},
+  {k: ['acople'], t: 'Junta al eje del motor. El anillo desliza en un golpe fuerte y protege la caja', tEn: 'Joint onto the motor shaft. The ring slips in a hard jolt and protects the gearbox', d: [0.45, 0.35, 0], cv: [0.55, 0.5, 1]},
   {k: ['placa_t'], t: 'Placa adaptadora lado caja', tEn: 'Gearbox-side adapter plate', d: [0.85, 0, 0], cv: [0.55, 0.45, 1]},
-  {k: ['caja'], t: 'Caja Toyota sobre el acople', tEn: 'Toyota gearbox onto the coupler', d: [1.2, 0, 0], cv: [0.45, 0.45, 1]},
+  {k: ['caja'], t: 'Caja Toyota sobre la junta, sin clutch', tEn: 'Toyota gearbox onto the joint, no clutch', d: [1.2, 0, 0], cv: [0.45, 0.45, 1]},
   {k: ['soportes'], t: 'Soportes del motor al bastidor', tEn: 'Motor mounts to the frame', d: [0, -0.45, 0]},
   {k: ['inversor', 'pdm'], t: 'Inversor y PDM, delante del motor', tEn: 'Inverter and PDM, ahead of the motor', d: [-0.5, 0.55, 0]},
   {k: ['cardan'], t: 'Cardán hasta el eje trasero', tEn: 'Driveshaft to the rear axle', d: [1.6, -0.1, 0], cv: [0.3, 0.6, 1]},
@@ -918,7 +918,7 @@ function onModel(g) {
 }
 const fail = () => { lt.textContent = T('No se pudo cargar el modelo 3D. Recarga la página para intentarlo de nuevo.', 'The 3D model could not load. Reload the page to try again.'); };
 // packed model: gzip GLB, positions and indices stored as byte planes of zigzag deltas (unpacked here)
-const MODEL = 'car-5ffe4d57.bin', MODEL_SIZE = 4909723;
+const MODEL = 'car-633a7edf.bin', MODEL_SIZE = 4961074;
 function unpack(buf) {
   const dv = new DataView(buf), jl = dv.getUint32(12, true);
   const gl = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), bin = 28 + jl;
